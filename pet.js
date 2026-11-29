@@ -369,7 +369,7 @@ function feedPet(petId) {
 
   if (typeof sndOk === "function") sndOk();
   sendPetAction("feed_pet", { petId, fedUntil: pet.fedUntil });
-  showPetBubble(pet, { text: "Mňam! Děkuji!", cz: "Teď mám spoustu energie!" }, true, "PetCZ", true);
+  showPetBubble(pet, { text: "Mňam! Děkuji za jídlo!", cz: "Teď mám spoustu energie na učení!" }, true, "PetCZ", true);
   if (typeof renderScreen === "function") renderScreen();
 }
 
@@ -480,21 +480,52 @@ function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "", immedia
   }
 }
 
+// V Pokojíčku mazlíčků mluví zvířátko česky a reaguje na stav jídla i učení
 function interactWithPet(petId) {
   if (!currentUser) return;
   const list = getUserPets(currentUser.name);
   const pet = list.find(p => p.id === petId);
   if (!pet) return;
 
-  if (pet.fedUntil <= Date.now()) {
-    showPetBubble(pet, { text: "Mám hlad!", cz: "Dej mi porci krmiva!" }, true, "PetCZ", true);
+  const now = Date.now();
+  const remMs = pet.fedUntil - now;
+  const food = getPetFoodCount(currentUser.name);
+  const goalDone = typeof isUserTodayLimitDone === "function" && isUserTodayLimitDone(currentUser.name);
+  const spec = PET_CATALOG.find(c => c.type === pet.type);
+
+  if (remMs <= 0) {
+    if (food <= 0) {
+      showPetBubble(pet, { text: "Mám hlad! Kup mi krmení, už došlo!", cz: "Nebo splň denní cíl a dostaneš 1 porci zdarma." }, true, "PetCZ", true);
+    } else {
+      showPetBubble(pet, { text: "Mám hlad! Dej mi prosím najíst!", cz: "Klikni na tlačítko Nakrmit." }, true, "PetCZ", true);
+    }
     return;
   }
 
-  const langs = ['Angličtina', 'Němčina', 'Ruština', 'Čeština'];
-  const randSubj = langs[Math.floor(Math.random() * langs.length)];
-  const { phrase } = pickPhraseForSubject(randSubj);
-  showPetBubble(pet, phrase, true, randSubj, true);
+  const roomLines = [
+    { text: "Ahoj! Jdeš se učit?", cz: `Přináším ti +${spec ? spec.xpBonusPct : 0} % XP navíc!` },
+    { text: "Až se naučíš, přijď mě nakrmit!", cz: "Budu tady na tebe čekat." },
+    { text: "Díky, že se o mě tak hezky staráš!", cz: "Společně zdoláme každou lekci!" }
+  ];
+
+  if (food <= 1) {
+    roomLines.push({ text: "Kup mi krmení, už dochází!", cz: `V zásobě zbývá jen ${food === 1 ? '1 porce' : '0 porcí'}.` });
+  }
+  if (remMs < 12 * 3600000) {
+    roomLines.push({ text: "Brzy budu mít hlad!", cz: "Nezapomeň mě pak nakrmit." });
+  }
+  if (!goalDone) {
+    roomLines.push({ text: "Splň dnes denní limit!", cz: "Dostaneš za to +1 porci krmiva zdarma." });
+  }
+
+  if (pet.type === 'mouse') roomLines.push({ text: "Písk! Jsem malá, ale šikovná myška!", cz: "Stačí mi jen troška jídla." });
+  else if (pet.type === 'cat') roomLines.push({ text: "Mňau! Jdu se protáhnout a ty se jdi učit!", cz: "Až budeš hotový, přijď mě pohladit." });
+  else if (pet.type === 'dog') roomLines.push({ text: "Haf! Jsem připravený na další lekci!", cz: "Pojďme spolu nasbírat XP!" });
+  else if (pet.type === 'tiger') roomLines.push({ text: "Dneska to rozjedeme jako tygři!", cz: "Dávám ti velký bonus k XP!" });
+  else if (pet.type === 'elephant') roomLines.push({ text: "Ahoj! Velký slon ti přináší obří bonus!", cz: "Ale nezapomeň na můj velký apetit!" });
+
+  const chosen = roomLines[Math.floor(Math.random() * roomLines.length)];
+  showPetBubble(pet, chosen, true, "PetCZ", true);
 }
 
 function onPetGoodAnswer() {
