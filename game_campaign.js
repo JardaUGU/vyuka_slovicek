@@ -189,7 +189,7 @@ function buildSmartQuizOptions(task, allSubjectItems, currentGroupItems, isOut) 
 // ==========================================
 // CHYTRÝ TRÉNINK PRO BĚŽNÉ LEKCE (MIX)
 // ==========================================
-function assignHardScrambles(queue, maxCount = 2) {
+function assignHardScrambles(queue) {
   const scrambleTasks = queue.filter(t => t.type === 'SCRAMBLE' && t.data && t.data.question);
   const eligible = scrambleTasks.filter(t => {
     const raw = t.data.question.replace(/\s*\([^)]*\)/g, '').trim();
@@ -200,13 +200,18 @@ function assignHardScrambles(queue, maxCount = 2) {
   });
   if (eligible.length === 0) return;
 
+  // Většina skládání je Těžká (~70 %, vždy nadpoloviční většina)
+  const hardCount = eligible.length === 1
+    ? 1
+    : Math.max(Math.floor(eligible.length / 2) + 1, Math.ceil(eligible.length * 0.7));
+
   const sorted = [...eligible].sort((a, b) => {
     const sa = getSavedMastery(a.data.question, 'DIR_IN') + getSavedMastery(a.data.question, 'DIR_OUT');
     const sb = getSavedMastery(b.data.question, 'DIR_IN') + getSavedMastery(b.data.question, 'DIR_OUT');
     if ((sa > 0) !== (sb > 0)) return sb - sa;
     return Math.random() - 0.5;
   });
-  sorted.slice(0, maxCount).forEach(t => { t.isHard = true; });
+  sorted.slice(0, hardCount).forEach(t => { t.isHard = true; });
 }
 
 function removeCmpScramblePlaced(pIdx) {
@@ -369,7 +374,7 @@ function startSmartMix() {
   if (q.length > 35) q = q.slice(0, 35);
 
   const vItemsOnly = allItems.filter(i => i.type === "SLOVO");
-  assignHardScrambles(q, 2);
+  assignHardScrambles(q);
   q.forEach(task => {
     if (task.type === 'QUIZ_OUT' || task.type === 'QUIZ_IN') {
       const isOut = task.type === 'QUIZ_OUT';
@@ -453,15 +458,16 @@ function startCampaign() {
 
   let qRevision = []; let qNewPassive = []; let qNewActive = []; let qGrammar = []; let qSentences = [];
 
+  // 1. Opakování starších lekcí (+30 %: až 10 položek)
   let unmasteredOlderTasks = [];
   for (let lName of olderLessonNames) {
-    if (unmasteredOlderTasks.length >= 8) break;
+    if (unmasteredOlderTasks.length >= 10) break;
 
     const lWords = olderVItems.filter(it => it.lesson === lName);
     const lQuizzes = olderQItems.filter(it => it.lesson === lName);
 
     for (let it of lWords) {
-      if (unmasteredOlderTasks.length >= 8) break;
+      if (unmasteredOlderTasks.length >= 10) break;
       const mIn = getSavedMastery(it.question, 'DIR_IN');
       const mOut = getSavedMastery(it.question, 'DIR_OUT');
       if (mIn < 2 || mOut < 2) {
@@ -481,7 +487,7 @@ function startCampaign() {
     }
 
     for (let qIt of lQuizzes) {
-      if (unmasteredOlderTasks.length >= 8) break;
+      if (unmasteredOlderTasks.length >= 10) break;
       if (getSavedMastery(qIt.question, 'DIR_OUT') < 2) {
         unmasteredOlderTasks.push({ type: 'KVIZ', data: qIt, wave: 1 });
       }
@@ -491,7 +497,7 @@ function startCampaign() {
   if (unmasteredOlderTasks.length > 0) {
     qRevision = unmasteredOlderTasks;
   } else if (olderVItems.length > 0) {
-    let shuffledOlder = [...olderVItems].sort(() => Math.random() - 0.5).slice(0, 3);
+    let shuffledOlder = [...olderVItems].sort(() => Math.random() - 0.5).slice(0, 4);
     shuffledOlder.forEach(it => {
       if (isLongSentenceItem(it.question)) {
         qRevision.push({ type: 'SCRAMBLE', data: it, wave: 1 });
@@ -501,6 +507,7 @@ function startCampaign() {
     });
   }
 
+  // 2. Aktuální lekce (+30 %: až 11 slovíček + 8 kvízů)
   let unmasteredVItems = currentVItems.filter(it =>
     getSavedMastery(it.question, 'DIR_IN') < 2 || getSavedMastery(it.question, 'DIR_OUT') < 2
   );
@@ -513,11 +520,11 @@ function startCampaign() {
   });
 
   let targetVItems = [...unmasteredVItems];
-  if (targetVItems.length < 8) {
+  if (targetVItems.length < 11) {
     let masteredVItems = currentVItems.filter(it => !unmasteredVItems.includes(it)).sort(() => Math.random() - 0.5);
     targetVItems = [...targetVItems, ...masteredVItems];
   }
-  targetVItems = targetVItems.slice(0, 8);
+  targetVItems = targetVItems.slice(0, 11);
 
   targetVItems.forEach(it => {
     const mIn = getSavedMastery(it.question, 'DIR_IN');
@@ -535,15 +542,15 @@ function startCampaign() {
     const mb = getSavedMastery(b.question, 'DIR_OUT');
     if (ma !== mb) return ma - mb;
     return Math.random() - 0.5;
-  }).slice(0, 6);
+  }).slice(0, 8);
   sortedQuizzes.forEach(it => qGrammar.push({ type: 'KVIZ', data: it, wave: 2 }));
 
   qRevision.sort(() => Math.random() - 0.5); qNewPassive.sort(() => Math.random() - 0.5);
   qNewActive.sort(() => Math.random() - 0.5); qGrammar.sort(() => Math.random() - 0.5); qSentences.sort(() => Math.random() - 0.5);
 
   q = [...qRevision, ...qNewPassive, ...qNewActive, ...qGrammar, ...qSentences];
-  if (q.length > 40) q = q.slice(0, 40);
-  assignHardScrambles(q, 2);
+  if (q.length > 55) q = q.slice(0, 55);
+  assignHardScrambles(q);
 
   const localItemsForCmp = [...currentVItems, ...olderVItems];
   q.forEach(task => {
