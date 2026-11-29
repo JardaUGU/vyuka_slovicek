@@ -7,6 +7,7 @@ function renderScreen() {
     if (typeof updateFooter === 'function') updateFooter();
     if (typeof updateStudyTimerUI === 'function') updateStudyTimerUI();
     if (typeof updateTTSBtnUI === "function") updateTTSBtnUI();
+    if (currentScreen !== "CHEST" && typeof stopChestLiveTimer === "function") stopChestLiveTimer();
 
     const main = document.getElementById("main-content");
     const bUser = document.getElementById("badge-user");
@@ -35,6 +36,12 @@ function renderScreen() {
     }
     else if (currentScreen === "ADVENT") {
       if (typeof renderAdventScreen === "function") renderAdventScreen(main, bSubj, bGroup);
+    }
+    else if (currentScreen === "CHEST") {
+      if (typeof renderChestScreen === "function") renderChestScreen(main, bSubj, bGroup);
+    }
+    else if (currentScreen === "PETS") {
+      if (typeof renderPetsScreen === "function") renderPetsScreen(main, bSubj, bGroup);
     }
     else if (currentScreen === "SHOP") {
       _renderShop(main, bSubj, bGroup);
@@ -85,6 +92,15 @@ function _buildUserCardHtml(u, rankIdx) {
 
   const coins = Number(u.coins || 0);
   const freezes = typeof getUserItemCount === 'function' ? getUserItemCount(u.name, "Zmrazeni") : 0;
+  const cSt = typeof getUserChestState === 'function' ? getUserChestState(u.name) : null;
+  const diamonds = (cSt && cSt.inv && cSt.inv.diamond) ? cSt.inv.diamond : 0;
+
+  const uPets = typeof getUserPets === 'function' ? getUserPets(u.name) : [];
+  const petsIcons = uPets.map(p => {
+    const sp = (typeof PET_CATALOG !== 'undefined') ? PET_CATALOG.find(c => c.type === p.type) : null;
+    return sp ? sp.icon : '🐾';
+  }).join('');
+
   const hasPin = !!(u.pin !== undefined ? u.pin : localStorage.getItem(`user_pin_${u.name.toLowerCase().trim()}`));
   const themesArr = typeof getUserUnlockedThemes === 'function' ? getUserUnlockedThemes(u.name) : [];
   const unlockedSkins = themesArr.filter(t => t !== 'default').map(t => {
@@ -121,7 +137,8 @@ function _buildUserCardHtml(u, rankIdx) {
         <div class="bargraph-track" style="height:4px;margin-top:3px;"><div class="bargraph-fill" style="width:${uLvl.pct}%;background:linear-gradient(90deg,#3b82f6,#a855f7);"></div></div>
       </div>
       <p style="color:var(--col-text-muted);margin-top:5px;font-size:12px;background:rgba(0,0,0,0.2);padding:3px 7px;border-radius:6px;min-height:22px;">
-        ${coinSvg} ${coins} | 🧊 ${freezes}x | 🐍 ${u.maxSnake || 0}
+        ${coinSvg} ${coins} ${diamonds > 0 ? `| 💎 ${diamonds}` : ''} | 🧊 ${freezes}x | 🐍 ${u.maxSnake || 0}
+        ${petsIcons ? `<br>${petsIcons}` : ''}
         ${unlockedSkins ? `<br>🎨 ${unlockedSkins}` : ''}
       </p>
     </div>
@@ -185,6 +202,12 @@ function _renderSelectSubject(main, bSubj, bGroup) {
   const unlocked = typeof getUserUnlockedThemes === 'function' ? getUserUnlockedThemes(currentUser.name) : [];
   const skinCount = unlocked.length;
 
+  const chestSt = typeof getUserChestState === 'function' ? getUserChestState(currentUser.name) : null;
+  const diamonds = (chestSt && chestSt.inv && chestSt.inv.diamond) ? chestSt.inv.diamond : 0;
+  const xp2Active = (chestSt && chestSt.boosts && chestSt.boosts.xp2Until > Date.now());
+
+  const petsInfo = typeof getActivePetsXpInfo === 'function' ? getActivePetsXpInfo(currentUser.name) : { totalCount: 0, fedCount: 0, bonusPct: 0 };
+
   const xpTotal = typeof getUserXp === 'function' ? getUserXp(currentUser.name) : 0;
   const xpWeek = typeof getUserWeeklyXp === 'function' ? getUserWeeklyXp(currentUser.name) : 0;
   const lvlInfo = typeof getLevelInfo === 'function' ? getLevelInfo(xpTotal) : { level: 1, currentLevelXp: 0, nextLevelXp: 250, pct: 0, totalXp: 0 };
@@ -239,13 +262,13 @@ function _renderSelectSubject(main, bSubj, bGroup) {
         <div style="display:flex;align-items:center;gap:12px;">
           ${typeof renderAvatarSVG === 'function' ? renderAvatarSVG(currentUser.name, 46) : '<span style="font-size:32px;">🛒</span>'}
           <div style="text-align:left;">
-            <h2 style="color:var(--col-yellow);margin-bottom:2px;font-size:17px;">Obchod, Vzhledy a Profil</h2>
-            <p style="color:var(--col-text-muted);font-size:12px;">⚡ Lv.${lvlInfo.level} · Celkem: <b style="color:var(--col-text);">${lvlInfo.totalXp} XP</b> · 🏆 Týden: <b style="color:var(--col-yellow);">${xpWeek} XP</b></p>
+            <h2 style="color:var(--col-yellow);margin-bottom:2px;font-size:17px;">Obchod, Mazlíčci & Truhla</h2>
+            <p style="color:var(--col-text-muted);font-size:12px;">⚡ Lv.${lvlInfo.level} ${xp2Active ? '<b style="color:var(--col-green);">(2× XP!)</b>' : ''} · Celkem: <b style="color:var(--col-text);">${lvlInfo.totalXp} XP</b> · 🏆 Týden: <b style="color:var(--col-yellow);">${xpWeek} XP</b></p>
           </div>
         </div>
         <div style="text-align:right;">
-          <div style="color:var(--col-yellow);font-size:18px;font-weight:bold;">${coins} ${coinSvg}</div>
-          <div style="color:var(--col-active-tab);font-size:12px;margin-top:2px;">🧊 ${freezes}x | 🎨 ${skinCount}</div>
+          <div style="color:var(--col-yellow);font-size:17px;font-weight:bold;">${coins} ${coinSvg} ${diamonds > 0 ? `· ${diamonds}💎` : ''}</div>
+          <div style="color:var(--col-active-tab);font-size:12px;margin-top:2px;">🧊 ${freezes}x | 🎨 ${skinCount}${petsInfo.totalCount > 0 ? ` | 🐾 ${petsInfo.fedCount}/${petsInfo.totalCount}` : ''}</div>
         </div>
       </div>
       <div style="margin-top:8px;">
@@ -291,6 +314,14 @@ function _renderShop(main, bSubj, bGroup) {
   const activeTheme = typeof getUserActiveTheme === 'function' ? getUserActiveTheme(currentUser.name) : 'default';
   const coinSvg = typeof coinIcon === 'function' ? coinIcon(15) : '🪙';
 
+  const chestSt = typeof getUserChestState === 'function' ? getUserChestState(currentUser.name) : null;
+  const diamonds = (chestSt && chestSt.inv && chestSt.inv.diamond) ? chestSt.inv.diamond : 0;
+  const chestVal = chestSt ? chestSt.value : 0;
+  const chestSav = chestSt ? chestSt.liveSavings.toFixed(2) : "0.00";
+
+  const petsInfo = typeof getActivePetsXpInfo === 'function' ? getActivePetsXpInfo(currentUser.name) : { totalCount: 0, fedCount: 0, bonusPct: 0 };
+  const petFood = typeof getPetFoodCount === 'function' ? getPetFoodCount(currentUser.name) : 0;
+
   const uKey = currentUser.name.toLowerCase().trim();
   const u = (appData.users || []).find(x => x.name.toLowerCase().trim() === uKey);
   const hasPin = !!(u && u.pin) || !!localStorage.getItem(`user_pin_${uKey}`);
@@ -313,6 +344,28 @@ function _renderShop(main, bSubj, bGroup) {
 
   main.innerHTML = `
     <div style="padding:4px;">
+      <div class="tile" style="border-color:var(--col-green); flex-direction:row; justify-content:space-between; padding:12px 14px; margin-bottom:10px; background:linear-gradient(135deg, #064e3b, #18263e);" onclick="setScreen('PETS')">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:34px;">🐾</span>
+          <div style="text-align:left;">
+            <h2 style="color:var(--col-green); font-size:17px; margin-bottom:2px;">Pokojíček mazlíčků</h2>
+            <p style="font-size:12px;">Zvířátka: ${petsInfo.fedCount}/${petsInfo.totalCount} sytých | 🍖 ${petFood} | +${petsInfo.bonusPct}% XP</p>
+          </div>
+        </div>
+        <span style="font-size:20px; color:var(--col-green); font-weight:bold;">➔</span>
+      </div>
+
+      <div class="tile" style="border-color:var(--col-yellow); flex-direction:row; justify-content:space-between; padding:12px 14px; margin-bottom:10px; background:linear-gradient(135deg, #1e1b4b, #18263e);" onclick="setScreen('CHEST')">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:34px;">🧰</span>
+          <div style="text-align:left;">
+            <h2 style="color:var(--col-yellow); font-size:17px; margin-bottom:2px;">Moje Truhla, 💎 a Spoření</h2>
+            <p style="font-size:12px;">💎 ${diamonds} | Hodnota: ${chestVal} ${coinSvg} | Úrok: +${chestSav}</p>
+          </div>
+        </div>
+        <span style="font-size:20px; color:var(--col-yellow); font-weight:bold;">➔</span>
+      </div>
+
       <div class="tile" style="border-color:var(--col-active-tab); flex-direction:row; justify-content:space-between; padding:12px 14px; margin-bottom:15px;" onclick="setScreen('AVATAR_SHOP')">
         <div style="display:flex; align-items:center; gap:12px;">
           ${typeof renderAvatarSVG === 'function' ? renderAvatarSVG(currentUser.name, 64) : ''}
@@ -485,7 +538,7 @@ function _renderCampaignHub(main, bSubj, bGroup) {
   }
 
   let cefrHtml = "";
-  if (/angli|nemc|spanel|franc|ital/i.test(subjNorm)) {
+  if (/angli|nemc|spanel|franc|ital|rust|rusk/i.test(subjNorm)) {
     const cefrPct = Math.min(100, Math.max(0, Math.round((currentLessonIndex / Math.max(1, lessons.length - 1)) * 100)));
     cefrHtml = `
       <div style="width: 100%; max-width: 320px; margin: 5px auto 14px auto;">

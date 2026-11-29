@@ -701,7 +701,6 @@ function nextCmpTask() {
     speakWord(cmpQueue[cmpIdx].data.question, selectedSubject);
   }
 }
-
 function launchCampaignMinigame() {
   let allVItems = getVocabItems();
   let singleWords = allVItems.filter(it => it.question.split(' ').length <= 2 && !it.question.includes('.'));
@@ -726,11 +725,25 @@ function launchCampaignMinigame() {
     finishCampaign(campaignMinigameCoins); return;
   }
 
+  const cashOutNow = () => { if (heartsFromLesson > 0) addCoins(currentUser.name, heartsFromLesson); };
+
+  // Kontrola aktivní vstupenky z Truhly (Vždy Had / Vždy Pexeso)
+  const forcedPass = (typeof consumeCampaignMinigamePass === "function" && currentUser)
+    ? consumeCampaignMinigamePass(currentUser.name)
+    : "";
+  if (forcedPass === "SNAKE" && typeof startCampaignSnake === "function") {
+    startCampaignSnake(heartsFromLesson);
+    return;
+  }
+  if (forcedPass === "PEXESO") {
+    cashOutNow();
+    startCampaignPexeso();
+    return;
+  }
+
   let r = Math.random();
   let isGerman = getTargetLang(selectedSubject).startsWith('de');
   let articlesCount = campaignMinigamePool.filter(it => /^(der|die|das)\s/i.test(it.question)).length;
-
-  const cashOutNow = () => { if (heartsFromLesson > 0) addCoins(currentUser.name, heartsFromLesson); };
 
   if (isGerman && articlesCount >= 8) {
     if (r < 0.20) { cashOutNow(); startCampaignArcade("ARTICLES"); }

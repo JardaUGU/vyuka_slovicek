@@ -180,7 +180,10 @@ setInterval(() => {
       isTimerPaused = false;
 
       const targetSec = (currentUser.targetMinutes || 15) * 60;
-      if (todaySecondsStudied >= targetSec && typeof updateUserStreak === "function") {
+     if (todaySecondsStudied >= targetSec) {
+        if (typeof updateUserStreak === "function") updateUserStreak(currentUser.name, currentUser.targetMinutes || 15);
+        if (typeof grantDailyFreePetFood === "function") grantDailyFreePetFood(currentUser.name);
+      } if (todaySecondsStudied >= targetSec && typeof updateUserStreak === "function") {
         updateUserStreak(currentUser.name, currentUser.targetMinutes || 15);
       }
 
