@@ -164,6 +164,33 @@ function syncAllUsersChestFromCloud(usersArr) {
   });
 }
 
+function syncAllUsersPetsFromCloud(usersArr) {
+  if (!Array.isArray(usersArr)) return;
+  usersArr.forEach(u => {
+    if (!u || !u.name) return;
+    const uKey = u.name.toLowerCase().trim();
+    const writeTs = Number(localStorage.getItem(`pets_write_ts_${uKey}`) || 0);
+    if (Date.now() - writeTs < 15000) {
+      const lPets = localStorage.getItem(`pets_str_${uKey}`);
+      const lFood = localStorage.getItem(`item_Krmivo_${uKey}`);
+      if (lPets !== null) u.petsStr = lPets;
+      if (lFood !== null && u.inventory) {
+        u.inventory["Krmivo"] = Number(lFood);
+        u.inventory["krmivo"] = Number(lFood);
+      }
+    } else {
+      if (u.petsStr !== undefined) localStorage.setItem(`pets_str_${uKey}`, String(u.petsStr || ''));
+      if (u.petFreeFoodDate) localStorage.setItem(`pet_free_food_${uKey}`, String(u.petFreeFoodDate).slice(0, 10));
+      const cloudFood = (u.inventory && u.inventory["Krmivo"] !== undefined)
+        ? u.inventory["Krmivo"]
+        : (u.inventory && u.inventory["krmivo"] !== undefined ? u.inventory["krmivo"] : undefined);
+      if (cloudFood !== undefined) {
+        localStorage.setItem(`item_Krmivo_${uKey}`, String(Number(cloudFood)));
+      }
+    }
+  });
+}
+
 async function loadData() {
   checkDateRollover();
   if (currentUser) {
@@ -199,6 +226,7 @@ async function syncDataQuietly() {
       syncAllUsersAvatarFromCloud(appData.users);
       syncAllUsersAdventFromCloud(appData.users);
       syncAllUsersChestFromCloud(appData.users);
+      syncAllUsersPetsFromCloud(appData.users);
 
       if (currentUser && appData.users) {
         const foundU = appData.users.find(u => u.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim());
@@ -243,6 +271,7 @@ async function syncData() {
       syncAllUsersAvatarFromCloud(appData.users);
       syncAllUsersAdventFromCloud(appData.users);
       syncAllUsersChestFromCloud(appData.users);
+      syncAllUsersPetsFromCloud(appData.users);
 
       if (currentUser && appData.users) {
         const foundU = appData.users.find(u => u.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim());
