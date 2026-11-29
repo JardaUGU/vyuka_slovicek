@@ -7,8 +7,12 @@ function addReward(count = 1, section = "Lekce") {
   currentUser.stars = (currentUser.stars || 0) + count;
   const xpInfo = (typeof getStreakXpInfo === "function") ? getStreakXpInfo(currentUser.name) : { multiplier: 1 };
   const potionMult = (typeof getActiveXpBoostMultiplier === "function") ? getActiveXpBoostMultiplier(currentUser.name) : 1;
-  const xpGain = Math.max(1, Math.round(count * 10 * xpInfo.multiplier * potionMult));
+  const petMult = (typeof getActivePetsXpInfo === "function") ? getActivePetsXpInfo(currentUser.name).multiplier : 1;
+  const xpGain = Math.max(1, Math.round(count * 10 * xpInfo.multiplier * potionMult * petMult));
+
   if (typeof addLocalXp === "function") addLocalXp(currentUser.name, xpGain);
+  if (typeof onPetGoodAnswer === "function") onPetGoodAnswer();
+
   localStorage.setItem("cur_user", JSON.stringify(currentUser));
   if (typeof updateFooter === 'function') updateFooter();
 
@@ -92,7 +96,7 @@ function goBack() {
     if (typeof cancelPreview === "function") cancelPreview();
     setScreen("SELECT_SUBJECT");
   }
-  else if (currentScreen === "AVATAR_SHOP" || currentScreen === "CHEST") {
+  else if (currentScreen === "AVATAR_SHOP" || currentScreen === "CHEST" || currentScreen === "PETS") {
     if (typeof cancelAvatarPreview === "function") cancelAvatarPreview();
     setScreen("SHOP");
   }
