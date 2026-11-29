@@ -96,10 +96,7 @@ function _buildUserCardHtml(u, rankIdx) {
   const diamonds = (cSt && cSt.inv && cSt.inv.diamond) ? cSt.inv.diamond : 0;
 
   const uPets = typeof getUserPets === 'function' ? getUserPets(u.name) : [];
-  const petsIcons = uPets.map(p => {
-    const sp = (typeof PET_CATALOG !== 'undefined') ? PET_CATALOG.find(c => c.type === p.type) : null;
-    return sp ? sp.icon : '🐾';
-  }).join('');
+  const petsIcons = uPets.map(p => (typeof renderPetIcon === 'function') ? renderPetIcon(p.type, 16) : '🐾').join(' ');
 
   const hasPin = !!(u.pin !== undefined ? u.pin : localStorage.getItem(`user_pin_${u.name.toLowerCase().trim()}`));
   const themesArr = typeof getUserUnlockedThemes === 'function' ? getUserUnlockedThemes(u.name) : [];
