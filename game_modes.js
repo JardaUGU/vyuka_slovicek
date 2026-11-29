@@ -130,7 +130,9 @@ function toggleScrambleHardMode() {
 }
 
 function buildScrambleDistractors(tokens, isWordMode, targetQuestion, poolItems, subjectName) {
-  const extraCount = tokens.length >= 5 ? 3 : 2;
+  const extraCount = isWordMode
+    ? (tokens.length >= 5 ? 4 : 3)
+    : (tokens.length >= 6 ? 4 : 3);
   const targetClean = String(targetQuestion || '').replace(/\s*\([^)]*\)/g, '').trim();
   const tokenSet = new Set(tokens);
   const lang = typeof getTargetLang === 'function' ? getTargetLang(subjectName) : 'en-GB';
