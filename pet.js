@@ -103,6 +103,9 @@ const PET_PHRASES = {
 };
 
 let petGoodStreak = 0;
+let petToastHideTimer = null;
+let petToastRemoveTimer = null;
+let petVoicePollTimer = null;
 
 function parsePetsStr(str) {
   const list = [];
@@ -216,7 +219,7 @@ function getActivePetsXpInfo(userName) {
     }
   });
 
-  bonusPct = Math.min(50, bonusPct); // Rozumný strop +50 % XP
+  bonusPct = Math.min(50, bonusPct);
   return { bonusPct, multiplier: 1 + (bonusPct / 100), fedCount, totalCount: list.length };
 }
 
@@ -233,6 +236,13 @@ function grantDailyFreePetFood(userName) {
   if (u) u.petFreeFoodDate = todayStr;
   setLocalPetFoodCount(userName, getPetFoodCount(userName) + 1);
   sendPetAction("claim_daily_food", { clientDate: todayStr });
+
+  const list = getUserPets(userName);
+  const fedPets = list.filter(p => p.fedUntil > Date.now());
+  if (fedPets.length > 0) {
+    const chosen = fedPets[Math.floor(Math.random() * fedPets.length)];
+    showPetBubble(chosen, { text: "Denní cíl splněn!", cz: "Dostal jsi +1 porci krmiva zdarma!" }, true, "PetCZ", true);
+  }
 }
 
 function buyPet(type) {
@@ -359,7 +369,7 @@ function feedPet(petId) {
 
   if (typeof sndOk === "function") sndOk();
   sendPetAction("feed_pet", { petId, fedUntil: pet.fedUntil });
-  showPetBubble(pet, { text: "Mňam! Děkuji!", cz: "Teď mám spoustu energie!" }, false);
+  showPetBubble(pet, { text: "Mňam! Děkuji!", cz: "Teď mám spoustu energie!" }, true, "PetCZ", true);
   if (typeof renderScreen === "function") renderScreen();
 }
 
@@ -409,8 +419,39 @@ function pickPhraseForSubject(subjName) {
   return { phrase: pool[Math.floor(Math.random() * pool.length)], langPrefix: prefix };
 }
 
-function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "") {
+function speakPetVoiceSafely(text, subjName, immediate = false) {
+  if (petVoicePollTimer) { clearTimeout(petVoicePollTimer); petVoicePollTimer = null; }
+  if (typeof isAutoTTS !== "undefined" && !isAutoTTS) return;
+  if (typeof speakWord !== "function") return;
+
+  const ttsSubj = (!subjName || subjName === "Matematika") ? "PetCZ" : subjName;
+  if (immediate) {
+    speakWord(text, ttsSubj);
+    return;
+  }
+
+  let attempts = 0;
+  const trySpeak = () => {
+    attempts++;
+    const synth = window.speechSynthesis;
+    const isBusy = synth && (synth.speaking || synth.pending);
+    if (!isBusy) {
+      speakWord(text, ttsSubj);
+      return;
+    }
+    if (attempts < 10) {
+      petVoicePollTimer = setTimeout(trySpeak, 300);
+    }
+  };
+  petVoicePollTimer = setTimeout(trySpeak, 450);
+}
+
+function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "", immediateVoice = false) {
   const spec = PET_CATALOG.find(c => c.type === pet.type) || PET_CATALOG[0];
+
+  if (petToastHideTimer) { clearTimeout(petToastHideTimer); petToastHideTimer = null; }
+  if (petToastRemoveTimer) { clearTimeout(petToastRemoveTimer); petToastRemoveTimer = null; }
+
   const existing = document.getElementById("pet-speech-toast");
   if (existing) existing.remove();
 
@@ -426,15 +467,16 @@ function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "") {
     </div>
   `;
   document.body.appendChild(el);
-  setTimeout(() => { if (el.parentNode) el.remove(); }, 3200);
 
-  if (allowVoice && typeof isAutoTTS !== "undefined" && isAutoTTS && typeof speakWord === "function") {
-    const synth = window.speechSynthesis;
-    const isBusy = synth && (synth.speaking || synth.pending);
-    if (!isBusy && !(typeof speakTimeoutId !== "undefined" && speakTimeoutId)) {
-      const ttsSubj = (!subjName || subjName === "Matematika") ? "PetCZ" : subjName;
-      speakWord(phraseObj.text, ttsSubj);
-    }
+  petToastHideTimer = setTimeout(() => {
+    if (el.parentNode) el.classList.add("fade-out");
+  }, 6000);
+  petToastRemoveTimer = setTimeout(() => {
+    if (el.parentNode) el.remove();
+  }, 6500);
+
+  if (allowVoice) {
+    speakPetVoiceSafely(phraseObj.text, subjName, immediateVoice);
   }
 }
 
@@ -445,14 +487,14 @@ function interactWithPet(petId) {
   if (!pet) return;
 
   if (pet.fedUntil <= Date.now()) {
-    showPetBubble(pet, { text: "Mám hlad... 🍽️", cz: "Dej mi porci krmiva!" }, true, "PetCZ");
+    showPetBubble(pet, { text: "Mám hlad!", cz: "Dej mi porci krmiva!" }, true, "PetCZ", true);
     return;
   }
 
   const langs = ['Angličtina', 'Němčina', 'Ruština', 'Čeština'];
   const randSubj = langs[Math.floor(Math.random() * langs.length)];
   const { phrase } = pickPhraseForSubject(randSubj);
-  showPetBubble(pet, phrase, true, randSubj);
+  showPetBubble(pet, phrase, true, randSubj, true);
 }
 
 function onPetGoodAnswer() {
@@ -470,8 +512,8 @@ function onPetGoodAnswer() {
   const { phrase } = pickPhraseForSubject(subj);
 
   setTimeout(() => {
-    showPetBubble(chosen, phrase, true, subj);
-  }, 1150);
+    showPetBubble(chosen, phrase, true, subj, false);
+  }, 700);
 }
 
 function renderPetsScreen(main, bSubj, bGroup) {
@@ -497,7 +539,7 @@ function renderPetsScreen(main, bSubj, bGroup) {
           <span>⚡ Aktivní bonus: <b style="color:var(--col-green);">+${xpInfo.bonusPct} % XP</b> (${xpInfo.fedCount}/${xpInfo.totalCount} sytých)</span>
         </div>
         <div style="font-size:11px; color:var(--col-text-muted); margin-top:6px;">
-          💡 Každý den po splnění limitu (15 min) dostaneš <b>+1 porci krmiva zdarma</b>! Kliknutím na zvířátko ho pohladíš.
+          💡 Každý den po splnění limitu (15 min) dostaneš <b>+1 porci krmiva zdarma</b>! Kliknutím na zvířátko ho pohladíš a promluví.
         </div>
         <div class="grid-2" style="margin-top:8px; gap:8px;">
           <button class="toggle-btn on" style="padding:7px; font-size:12px; ${coins < PET_FOOD_PRICE_1 ? 'opacity:0.4;' : ''}" onclick="buyPetFood(1)">+1 porce (${PET_FOOD_PRICE_1} ${coinSvg})</button>
