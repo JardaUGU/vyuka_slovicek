@@ -6,7 +6,8 @@ function addReward(count = 1, section = "Lekce") {
   if (!currentUser) return;
   currentUser.stars = (currentUser.stars || 0) + count;
   const xpInfo = (typeof getStreakXpInfo === "function") ? getStreakXpInfo(currentUser.name) : { multiplier: 1 };
-  const xpGain = Math.max(1, Math.round(count * 10 * xpInfo.multiplier));
+  const potionMult = (typeof getActiveXpBoostMultiplier === "function") ? getActiveXpBoostMultiplier(currentUser.name) : 1;
+  const xpGain = Math.max(1, Math.round(count * 10 * xpInfo.multiplier * potionMult));
   if (typeof addLocalXp === "function") addLocalXp(currentUser.name, xpGain);
   localStorage.setItem("cur_user", JSON.stringify(currentUser));
   if (typeof updateFooter === 'function') updateFooter();
@@ -56,6 +57,7 @@ function getGroupMasteryPercent(groupItems, subjName) {
 function goBack() {
   if (typeof seqTimerInterval !== "undefined" && seqTimerInterval) { clearInterval(seqTimerInterval); seqTimerInterval = null; }
   if (typeof seqInactivityTimer !== "undefined" && seqInactivityTimer) { clearTimeout(seqInactivityTimer); seqInactivityTimer = null; }
+  if (typeof stopChestLiveTimer === "function") stopChestLiveTimer();
   if (typeof stopArcadeLoop === "function") stopArcadeLoop();
   if (typeof stopSnakeLoop === "function") stopSnakeLoop();
   if (typeof cashOutSnakeLessonHearts === "function") cashOutSnakeLessonHearts();
@@ -90,7 +92,7 @@ function goBack() {
     if (typeof cancelPreview === "function") cancelPreview();
     setScreen("SELECT_SUBJECT");
   }
-  else if (currentScreen === "AVATAR_SHOP") {
+  else if (currentScreen === "AVATAR_SHOP" || currentScreen === "CHEST") {
     if (typeof cancelAvatarPreview === "function") cancelAvatarPreview();
     setScreen("SHOP");
   }
