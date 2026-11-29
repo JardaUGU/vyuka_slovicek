@@ -19,6 +19,17 @@ const PET_CATALOG = [
     desc: 'Nenáročná kamarádka pro začátek (+2 % XP).'
   },
   {
+    type: 'seahorse',
+    icon: '🐠',
+    name: 'Mořský koník',
+    cost: 35,
+    xpBonusPct: 3,
+    feedDays: 4,
+    maxDays: 8,
+    ruleText: 'Stačí 1 porce na 4 dny.',
+    desc: 'Kouzelný mořský kamarád (+3 % XP).'
+  },
+  {
     type: 'cat',
     icon: '🐱',
     name: 'Kočka',
@@ -28,6 +39,17 @@ const PET_CATALOG = [
     maxDays: 6,
     ruleText: 'Stačí 1 porce na 3 dny.',
     desc: 'Ráda přede při dobrých odpovědích (+5 % XP).'
+  },
+  {
+    type: 'parrot',
+    icon: '🦜',
+    name: 'Papoušek',
+    cost: 70,
+    xpBonusPct: 8,
+    feedDays: 2,
+    maxDays: 4,
+    ruleText: 'Stačí 1 porce na 2 dny.',
+    desc: 'Učenlivý mluvka, co miluje slovíčka (+8 % XP).'
   },
   {
     type: 'dog',
@@ -63,6 +85,21 @@ const PET_CATALOG = [
     desc: 'Královský jedlík s největším bonusem (+25 % XP).'
   }
 ];
+
+function renderPetIcon(type, size = 30) {
+  if (type === 'seahorse') {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="display:inline-block;vertical-align:middle;flex-shrink:0;" aria-label="Mořský koník">` +
+      `<path d="M24 22 C16 20, 14 30, 22 33 C17 37, 19 45, 25 46" fill="#06b6d4" stroke="#0e7490" stroke-width="2"/>` +
+      `<path d="M36 10 C44 10, 48 18, 43 24 C39 29, 43 37, 39 45 C36 52, 26 56, 22 51 C19 47, 25 44, 28 47 C30 49, 32 46, 31 43 C27 38, 25 31, 29 24 C25 23, 18 22, 17 19 C17 16, 25 16, 29 16 C30 12, 33 10, 36 10 Z" fill="#22d3ee" stroke="#0891b2" stroke-width="2.2" stroke-linejoin="round"/>` +
+      `<path d="M33 9 L36 4 L39 10 M38 11 L43 7 L43 13" fill="none" stroke="#facc15" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<circle cx="35" cy="17" r="2.3" fill="#0f172a"/><circle cx="35.7" cy="16.3" r="0.8" fill="#fff"/>` +
+      `<path d="M30 28 Q35 30 33 34 M30 35 Q35 37 33 40" fill="none" stroke="#a5f3fc" stroke-width="1.8" stroke-linecap="round"/>` +
+      `</svg>`;
+  }
+  const spec = PET_CATALOG.find(c => c.type === type);
+  const icon = spec ? spec.icon : '🐾';
+  return `<span style="font-size:${size}px;line-height:1;display:inline-block;vertical-align:middle;">${icon}</span>`;
+}
 
 const PET_PHRASES = {
   en: [
@@ -447,8 +484,6 @@ function speakPetVoiceSafely(text, subjName, immediate = false) {
 }
 
 function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "", immediateVoice = false) {
-  const spec = PET_CATALOG.find(c => c.type === pet.type) || PET_CATALOG[0];
-
   if (petToastHideTimer) { clearTimeout(petToastHideTimer); petToastHideTimer = null; }
   if (petToastRemoveTimer) { clearTimeout(petToastRemoveTimer); petToastRemoveTimer = null; }
 
@@ -459,7 +494,7 @@ function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "", immedia
   el.id = "pet-speech-toast";
   el.className = "pet-speech-toast";
   el.innerHTML = `
-    <div class="pet-speech-avatar">${spec.icon}</div>
+    <div class="pet-speech-avatar">${renderPetIcon(pet.type, 38)}</div>
     <div class="pet-speech-content">
       <div class="pet-speech-name">${pet.name}</div>
       <div class="pet-speech-main">${phraseObj.text}</div>
@@ -480,7 +515,6 @@ function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "", immedia
   }
 }
 
-// V Pokojíčku mazlíčků mluví zvířátko česky a reaguje na stav jídla i učení
 function interactWithPet(petId) {
   if (!currentUser) return;
   const list = getUserPets(currentUser.name);
@@ -519,7 +553,9 @@ function interactWithPet(petId) {
   }
 
   if (pet.type === 'mouse') roomLines.push({ text: "Písk! Jsem malá, ale šikovná myška!", cz: "Stačí mi jen troška jídla." });
+  else if (pet.type === 'seahorse') roomLines.push({ text: "Žbluňk! Plavu si ve vlnách a hlídám tvé XP!", cz: "Mořský koník ti drží palce." });
   else if (pet.type === 'cat') roomLines.push({ text: "Mňau! Jdu se protáhnout a ty se jdi učit!", cz: "Až budeš hotový, přijď mě pohladit." });
+  else if (pet.type === 'parrot') roomLines.push({ text: "Kráá! Umím opakovat slovíčka stejně skvěle jako ty!", cz: "Pojďme se naučit novou větu." });
   else if (pet.type === 'dog') roomLines.push({ text: "Haf! Jsem připravený na další lekci!", cz: "Pojďme spolu nasbírat XP!" });
   else if (pet.type === 'tiger') roomLines.push({ text: "Dneska to rozjedeme jako tygři!", cz: "Dávám ti velký bonus k XP!" });
   else if (pet.type === 'elephant') roomLines.push({ text: "Ahoj! Velký slon ti přináší obří bonus!", cz: "Ale nezapomeň na můj velký apetit!" });
@@ -596,7 +632,7 @@ function renderPetsScreen(main, bSubj, bGroup) {
               <div style="background:var(--col-card); border:1.5px solid ${status.isHungry ? 'var(--col-orange)' : 'var(--col-green)'}; border-radius:10px; padding:10px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
                   <div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="interactWithPet('${p.id}')">
-                    <span style="font-size:38px; line-height:1;">${spec.icon}</span>
+                    ${renderPetIcon(p.type, 36)}
                     <div>
                       <b style="font-size:16px; color:var(--col-yellow);">${p.name}</b> <span style="font-size:11px; color:var(--col-active-tab);">(${spec.name} · +${spec.xpBonusPct}% XP)</span>
                       <div style="font-size:12px; color:${status.isHungry ? 'var(--col-orange)' : 'var(--col-green)'}; font-weight:bold; margin-top:2px;">${status.label}</div>
@@ -620,7 +656,7 @@ function renderPetsScreen(main, bSubj, bGroup) {
         ${PET_CATALOG.map(spec => `
           <div style="background:var(--col-card); border:1px solid var(--col-card-border); border-radius:9px; padding:10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <div style="display:flex; align-items:center; gap:10px;">
-              <span style="font-size:30px;">${spec.icon}</span>
+              ${renderPetIcon(spec.type, 30)}
               <div>
                 <b style="font-size:15px; color:var(--col-text);">${spec.name}</b> <span style="font-size:11px; color:var(--col-green); font-weight:bold;">+${spec.xpBonusPct} % XP</span>
                 <div style="font-size:12px; color:var(--col-yellow); font-weight:bold;">${spec.ruleText}</div>
