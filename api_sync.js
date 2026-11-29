@@ -87,7 +87,6 @@ function syncAllUsersXpFromCloud(usersArr) {
     if (monStr) localStorage.setItem(`weekly_xp_start_${uKey}`, monStr);
     u.weeklyXp = bestW;
 
-    // Pokud má toto zařízení víc XP než Google Sheets, okamžitě je do tabulky dosynchronizuje
     if (localXp > cloudXp || (localStart === monStr && localW > cloudW)) {
       pushLocalXpToCloud(u.name, bestXp, bestW, monStr);
     }
@@ -141,6 +140,30 @@ function syncAllUsersAdventFromCloud(usersArr) {
   });
 }
 
+function syncAllUsersChestFromCloud(usersArr) {
+  if (!Array.isArray(usersArr)) return;
+  usersArr.forEach(u => {
+    if (!u || !u.name) return;
+    const uKey = u.name.toLowerCase().trim();
+    const lastWrite = Number(localStorage.getItem(`chest_write_ts_${uKey}`) || 0);
+    if (Date.now() - lastWrite < 15000) {
+      const lInv = localStorage.getItem(`chest_inv_${uKey}`);
+      const lSav = localStorage.getItem(`chest_sav_${uKey}`);
+      const lTs = localStorage.getItem(`chest_last_ts_${uKey}`);
+      const lBoosts = localStorage.getItem(`chest_boosts_${uKey}`);
+      if (lInv !== null) u.chestStr = lInv;
+      if (lSav !== null) u.chestSavings = Number(lSav) || 0;
+      if (lTs !== null) u.chestLastTs = Number(lTs) || 0;
+      if (lBoosts !== null) u.chestBoostsStr = lBoosts;
+    } else {
+      if (u.chestStr !== undefined) localStorage.setItem(`chest_inv_${uKey}`, String(u.chestStr || ''));
+      if (u.chestSavings !== undefined) localStorage.setItem(`chest_sav_${uKey}`, String(Number(u.chestSavings) || 0));
+      if (u.chestLastTs !== undefined) localStorage.setItem(`chest_last_ts_${uKey}`, String(Number(u.chestLastTs) || 0));
+      if (u.chestBoostsStr !== undefined) localStorage.setItem(`chest_boosts_${uKey}`, String(u.chestBoostsStr || ''));
+    }
+  });
+}
+
 async function loadData() {
   checkDateRollover();
   if (currentUser) {
@@ -175,6 +198,7 @@ async function syncDataQuietly() {
       syncAllUsersXpFromCloud(appData.users);
       syncAllUsersAvatarFromCloud(appData.users);
       syncAllUsersAdventFromCloud(appData.users);
+      syncAllUsersChestFromCloud(appData.users);
 
       if (currentUser && appData.users) {
         const foundU = appData.users.find(u => u.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim());
@@ -218,6 +242,7 @@ async function syncData() {
       syncAllUsersXpFromCloud(appData.users);
       syncAllUsersAvatarFromCloud(appData.users);
       syncAllUsersAdventFromCloud(appData.users);
+      syncAllUsersChestFromCloud(appData.users);
 
       if (currentUser && appData.users) {
         const foundU = appData.users.find(u => u.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim());
