@@ -130,7 +130,9 @@ function toggleScrambleHardMode() {
 }
 
 function buildScrambleDistractors(tokens, isWordMode, targetQuestion, poolItems, subjectName) {
-  const extraCount = tokens.length >= 5 ? 3 : 2;
+  const extraCount = isWordMode
+    ? (tokens.length >= 5 ? 4 : 3)
+    : (tokens.length >= 6 ? 4 : 3);
   const targetClean = String(targetQuestion || '').replace(/\s*\([^)]*\)/g, '').trim();
   const tokenSet = new Set(tokens);
   const lang = typeof getTargetLang === 'function' ? getTargetLang(subjectName) : 'en-GB';
@@ -162,7 +164,7 @@ function buildScrambleDistractors(tokens, isWordMode, targetQuestion, poolItems,
     const poolChars = [];
     (poolItems || []).forEach(it => {
       if (!it || !it.question) return;
-      const raw = it.question.replace(/\s*\([^)]*\)/g, '').trim();
+      const raw = it.question.replace(/\s*\([^)]*\)/g, '').replace(/[.?!]+$/g, '').trim();
       if (raw === targetClean) return;
       getGraphemes(raw).forEach(ch => { if (ch && ch.trim() && !tokenSet.has(ch)) poolChars.push(ch); });
     });
@@ -177,6 +179,15 @@ function buildScrambleDistractors(tokens, isWordMode, targetQuestion, poolItems,
     uniqueChars.sort(() => Math.random() - 0.5);
     return uniqueChars.slice(0, extraCount);
   }
+}
+
+function getScrambleTargetTokens(questionStr, isWordMode) {
+  const cleanTarget = String(questionStr || '').replace(/\s*\([^)]*\)/g, '').trim();
+  if (isWordMode) {
+    return cleanTarget.includes('-') ? cleanTarget.split('-').map(s => s.trim()) : cleanTarget.split(/\s+/);
+  }
+  const letterRaw = cleanTarget.replace(/[.?!]+$/g, '').trim();
+  return getGraphemes(letterRaw);
 }
 
 function removeScramblePlaced(pIdx) {
@@ -199,10 +210,7 @@ function clearScramblePlaced() {
 function checkHardScramble() {
   if (scrambleDone || scramblePlaced.length === 0) return;
   const w = getVocabItems()[vCurrentWord];
-  const cleanTarget = w.question.replace(/\s*\([^)]*\)/g, '').trim();
-  const target = scrambleIsWordMode
-    ? (cleanTarget.includes('-') ? cleanTarget.split('-').map(s => s.trim()) : cleanTarget.split(/\s+/))
-    : getGraphemes(cleanTarget);
+  const target = getScrambleTargetTokens(w.question, scrambleIsWordMode);
 
   const isCorrect = (scramblePlaced.length === target.length) && scramblePlaced.every((t, i) => t === target[i]);
   scrambleDone = true;
@@ -232,20 +240,11 @@ function initScramble() {
   scramblePlaced = []; scrambleHardPlacedIds = []; scrambleHadMistake = false; scrambleDone = false;
 
   const raw = w.question.replace(/\s*\([^)]*\)/g, '').trim();
-
-  if (raw.split(/\s+/).length >= 3 || raw.length > 15) {
-    scrambleIsWordMode = true;
-    const tokens = raw.includes('-') ? raw.split('-').map(s => s.trim()) : raw.split(/\s+/);
-    scrambleIsHard = !!(scrambleHardMode && tokens.length >= 2);
-    const distractors = scrambleIsHard ? buildScrambleDistractors(tokens, true, w.question, vItems, selectedSubject) : [];
-    scrambleTiles = [...tokens, ...distractors].map(chunk => ({ text: chunk, used: false })).sort(() => Math.random() - 0.5);
-  } else {
-    scrambleIsWordMode = false;
-    const tokens = getGraphemes(raw);
-    scrambleIsHard = !!(scrambleHardMode && tokens.length >= 2);
-    const distractors = scrambleIsHard ? buildScrambleDistractors(tokens, false, w.question, vItems, selectedSubject) : [];
-    scrambleTiles = [...tokens, ...distractors].map(ch => ({ text: ch, used: false })).sort(() => Math.random() - 0.5);
-  }
+  scrambleIsWordMode = (raw.split(/\s+/).length >= 3 || raw.length > 15);
+  const tokens = getScrambleTargetTokens(w.question, scrambleIsWordMode);
+  scrambleIsHard = !!(scrambleHardMode && tokens.length >= 2);
+  const distractors = scrambleIsHard ? buildScrambleDistractors(tokens, scrambleIsWordMode, w.question, vItems, selectedSubject) : [];
+  scrambleTiles = [...tokens, ...distractors].map(chunk => ({ text: chunk, used: false })).sort(() => Math.random() - 0.5);
 }
 
 let lastScrambleClickTime = 0;
@@ -268,8 +267,7 @@ function clickScrambleTile(idx) {
   }
 
   const w = getVocabItems()[vCurrentWord];
-  const cleanTarget = w.question.replace(/\s*\([^)]*\)/g, '').trim();
-  const target = scrambleIsWordMode ? (cleanTarget.includes('-') ? cleanTarget.split('-').map(s => s.trim()) : cleanTarget.split(/\s+/)) : getGraphemes(cleanTarget);
+  const target = getScrambleTargetTokens(w.question, scrambleIsWordMode);
 
   if (item.text === target[scramblePlaced.length]) {
     sndOk(false);

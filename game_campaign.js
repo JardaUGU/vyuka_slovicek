@@ -87,18 +87,123 @@ function generateMathDistractors(correctStr, fallbackPool) {
   return Array.from(distractors).slice(0, 3);
 }
 
+// Chytrý výběr falešných možností (Věta ↔ podobné věty, Slovo ↔ stejné Tema / slovní druh)
+function buildSmartQuizOptions(task, allSubjectItems, currentGroupItems, isOut) {
+  const correctAns = isOut ? task.data.question : cleanCzechTranslation(task.data.answer);
+
+  if (Array.isArray(task.data.options) && task.data.options.length > 0) {
+    const manual = [...new Set(task.data.options.map(s => String(s).trim()).filter(Boolean))];
+    if (!manual.includes(correctAns)) manual.unshift(correctAns);
+    return manual.slice(0, 4).sort(() => Math.random() - 0.5);
+  }
+
+  const vAll = (allSubjectItems || []).filter(i => i.type === "SLOVO");
+  const vLocal = (currentGroupItems || []).filter(i => i.type === "SLOVO");
+
+  if (selectedSubject === "Matematika") {
+    let fallbackPool = [...new Set(vLocal.map(i => isOut ? i.question : cleanCzechTranslation(i.answer)))].filter(a => a !== correctAns);
+    if (fallbackPool.length < 3) {
+      const extra = [...new Set(vAll.map(i => isOut ? i.question : cleanCzechTranslation(i.answer)))].filter(a => a !== correctAns);
+      fallbackPool = [...new Set([...fallbackPool, ...extra])];
+    }
+    const falsePool = generateMathDistractors(correctAns, fallbackPool);
+    return [correctAns, ...falsePool.slice(0, 3)].sort(() => Math.random() - 0.5);
+  }
+
+  const stripParens = s => String(s || '').replace(/\s*\([^)]*\)/g, '').trim();
+  const isSentenceItem = (it) => {
+    const q = stripParens(it.question);
+    const a = stripParens(it.answer);
+    return /[.?!]$/.test(q) || /[.?!]$/.test(a) || q.split(/\s+/).length >= 4 || a.split(/\s+/).length >= 4;
+  };
+
+  const targetIsSentence = isSentenceItem(task.data);
+  const targetLesson = task.data.lesson || "";
+  const targetTopic = (task.data.topic || "").toLowerCase().trim();
+  const targetQClean = stripParens(task.data.question).toLowerCase();
+  const targetAClean = stripParens(task.data.answer).toLowerCase();
+  const hasArticle = /^(der|die|das|ein|eine|a|an|the)\s+/i.test(targetQClean);
+
+  const tokenize = s => s.toLowerCase().replace(/[.?!,;:"„“]/g, '').split(/\s+/).filter(Boolean);
+  const targetWordsQ = new Set(tokenize(targetQClean));
+  const targetWordsA = new Set(tokenize(targetAClean));
+
+  let sameTypePool = vLocal.filter(i => isSentenceItem(i) === targetIsSentence);
+  if (sameTypePool.length < 6) {
+    sameTypePool = [...sameTypePool, ...vAll.filter(i => isSentenceItem(i) === targetIsSentence)];
+  }
+  if (sameTypePool.length < 4) {
+    sameTypePool = vAll.length >= 4 ? vAll : vLocal;
+  }
+
+  const seenAns = new Set([correctAns]);
+  const scored = [];
+
+  for (const cand of sameTypePool) {
+    const ansText = isOut ? cand.question : cleanCzechTranslation(cand.answer);
+    if (!ansText || seenAns.has(ansText)) continue;
+    seenAns.add(ansText);
+
+    let score = 0;
+    const candTopic = (cand.topic || "").toLowerCase().trim();
+    const candQClean = stripParens(cand.question).toLowerCase();
+    const candAClean = stripParens(cand.answer).toLowerCase();
+
+    if (cand.lesson === targetLesson) score += 25;
+    if (targetTopic && candTopic === targetTopic) score += 100;
+    else if (targetTopic && candTopic) {
+      const tBase = targetTopic.split(':')[0].trim();
+      const cBase = candTopic.split(':')[0].trim();
+      if (tBase && cBase && (candTopic.includes(tBase) || targetTopic.includes(cBase))) score += 45;
+    }
+
+    if (targetIsSentence) {
+      const candWordsQ = tokenize(candQClean);
+      const candWordsA = tokenize(candAClean);
+      let overlap = 0;
+      candWordsQ.forEach(w => { if (targetWordsQ.has(w)) overlap += 18; });
+      candWordsA.forEach(w => { if (targetWordsA.has(w)) overlap += 15; });
+      score += Math.min(90, overlap);
+
+      const lenDiff = Math.abs(candWordsQ.length - targetWordsQ.length);
+      score -= lenDiff * 6;
+      if (/\?$/.test(targetQClean) === /\?$/.test(candQClean)) score += 12;
+    } else {
+      const candHasArt = /^(der|die|das|ein|eine|a|an|the)\s+/i.test(candQClean);
+      if (hasArticle === candHasArt) score += 40;
+      const lenDiff = Math.abs(candQClean.length - targetQClean.length);
+      score -= lenDiff;
+    }
+
+    score += Math.random() * 14;
+    scored.push({ ans: ansText, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const falsePool = scored.slice(0, 3).map(x => x.ans);
+  while (falsePool.length < 3) falsePool.push("...");
+
+  return [correctAns, ...falsePool].sort(() => Math.random() - 0.5);
+}
+
 // ==========================================
 // CHYTRÝ TRÉNINK PRO BĚŽNÉ LEKCE (MIX)
 // ==========================================
-function assignHardScrambles(queue, maxCount = 2) {
+function assignHardScrambles(queue) {
   const scrambleTasks = queue.filter(t => t.type === 'SCRAMBLE' && t.data && t.data.question);
   const eligible = scrambleTasks.filter(t => {
     const raw = t.data.question.replace(/\s*\([^)]*\)/g, '').trim();
     const isWM = (raw.split(/\s+/).length >= 3 || raw.length > 15);
-    const toks = isWM ? (raw.includes('-') ? raw.split('-').map(s => s.trim()) : raw.split(/\s+/)) : getGraphemes(raw);
+    const letterRaw = raw.replace(/[.?!]+$/g, '').trim();
+    const toks = isWM ? (raw.includes('-') ? raw.split('-').map(s => s.trim()) : raw.split(/\s+/)) : getGraphemes(letterRaw);
     return toks.length >= 2;
   });
   if (eligible.length === 0) return;
+
+  // Většina skládání je Těžká (~70 %, vždy nadpoloviční většina)
+  const hardCount = eligible.length === 1
+    ? 1
+    : Math.max(Math.floor(eligible.length / 2) + 1, Math.ceil(eligible.length * 0.7));
 
   const sorted = [...eligible].sort((a, b) => {
     const sa = getSavedMastery(a.data.question, 'DIR_IN') + getSavedMastery(a.data.question, 'DIR_OUT');
@@ -106,7 +211,7 @@ function assignHardScrambles(queue, maxCount = 2) {
     if ((sa > 0) !== (sb > 0)) return sb - sa;
     return Math.random() - 0.5;
   });
-  sorted.slice(0, maxCount).forEach(t => { t.isHard = true; });
+  sorted.slice(0, hardCount).forEach(t => { t.isHard = true; });
 }
 
 function removeCmpScramblePlaced(pIdx) {
@@ -180,6 +285,11 @@ function startSmartMix() {
   );
   if (allItems.length === 0) return;
 
+  const userG = currentUser ? (parseInt(currentUser.grade) || 2) : 2;
+  const allSubjectItems = (typeof appData !== 'undefined' && Array.isArray(appData.items))
+    ? appData.items.filter(it => it.subject === selectedSubject && isItemAllowedForGrade(it, userG))
+    : allItems;
+
   const trainableItems = allItems.filter(it => it.type === "SLOVO" || it.type === "KVIZ");
   if (trainableItems.length === 0) return;
 
@@ -210,9 +320,9 @@ function startSmartMix() {
     });
   }
 
-  let wave1 = []; // Kvízy a Cizí -> CZ (Pasivně)
-  let wave2 = []; // CZ -> Cizí (Aktivně)
-  let wave3 = []; // Skládání (Scramble)
+  let wave1 = [];
+  let wave2 = [];
+  let wave3 = [];
 
   wavePool.forEach(it => {
     if (it.type === "KVIZ") {
@@ -225,9 +335,6 @@ function startSmartMix() {
         const mOut = getSavedMastery(it.question, 'DIR_OUT');
         const isLong = isLongSentenceItem(it.question);
 
-        // Pravidlo: Před skládáním se v Chytrém tréninku se slovem setkáš pasivně (wave1), pak aktivně (wave2) a teprve pak skládáš (wave3).
-        // Pokud už má uživatel pasivní směr na 2 ★ a aktivní na 0 ★, projde si alespoň aktivní fází (wave2) před skládáním;
-        // u nového/neprocvičeného slova (mIn === 0) jde povinně přes všechny 3 vlny.
         if (mIn === 0 || mIn < 2 || mOut >= 2) {
           wave1.push({ type: 'QUIZ_IN', data: it, wave: 1 });
         }
@@ -267,33 +374,13 @@ function startSmartMix() {
   if (q.length > 35) q = q.slice(0, 35);
 
   const vItemsOnly = allItems.filter(i => i.type === "SLOVO");
-  assignHardScrambles(q, 2);
+  assignHardScrambles(q);
   q.forEach(task => {
     if (task.type === 'QUIZ_OUT' || task.type === 'QUIZ_IN') {
       const isOut = task.type === 'QUIZ_OUT';
       const correctAns = isOut ? task.data.question : cleanCzechTranslation(task.data.answer);
 
-      let shortItems = vItemsOnly.filter(i => {
-        if (selectedSubject === "Matematika") return true;
-        const qWords = i.question.replace(/\s*\([^)]*\)/g, '').trim().split(/\s+/).length;
-        const aWords = cleanCzechTranslation(i.answer).replace(/\s*\([^)]*\)/g, '').trim().split(/\s+/).length;
-        const isSentence = /[.?!]$/.test(i.question.trim());
-        return qWords <= 3 && aWords <= 4 && !isSentence;
-      });
-      if (shortItems.length < 4) shortItems = vItemsOnly;
-
-      let falsePool = [...new Set(shortItems.map(i => isOut ? i.question : cleanCzechTranslation(i.answer)))].filter(ans => ans !== correctAns);
-
-      if (selectedSubject === "Matematika") {
-        falsePool = generateMathDistractors(correctAns, falsePool);
-      } else if (falsePool.length > 0) {
-        while (falsePool.length < 3) falsePool.push(falsePool[Math.floor(Math.random() * falsePool.length)]);
-      } else {
-        falsePool = ["...", "...", "..."];
-      }
-
-      falsePool.sort(() => Math.random() - 0.5);
-      task.opts = [correctAns, ...falsePool.slice(0, 3)].sort(() => Math.random() - 0.5);
+      task.opts = buildSmartQuizOptions(task, allSubjectItems, allItems, isOut);
       task.correctAns = correctAns;
 
       let rawPrompt = isOut ? cleanCzechTranslation(task.data.answer) : task.data.question;
@@ -306,7 +393,8 @@ function startSmartMix() {
     } else if (task.type === 'SCRAMBLE') {
       const raw = task.data.question.replace(/\s*\([^)]*\)/g, '').trim();
       const isWordMode = (raw.split(/\s+/).length >= 3 || raw.length > 15);
-      const tokens = isWordMode ? (raw.includes('-') ? raw.split('-').map(s => s.trim()) : raw.split(/\s+/)) : getGraphemes(raw);
+      const letterRaw = raw.replace(/[.?!]+$/g, '').trim();
+      const tokens = isWordMode ? (raw.includes('-') ? raw.split('-').map(s => s.trim()) : raw.split(/\s+/)) : getGraphemes(letterRaw);
       const distractors = (task.isHard && typeof buildScrambleDistractors === "function")
         ? buildScrambleDistractors(tokens, isWordMode, task.data.question, vItemsOnly, selectedSubject)
         : [];
@@ -370,15 +458,16 @@ function startCampaign() {
 
   let qRevision = []; let qNewPassive = []; let qNewActive = []; let qGrammar = []; let qSentences = [];
 
+  // 1. Opakování starších lekcí (+30 %: až 10 položek)
   let unmasteredOlderTasks = [];
   for (let lName of olderLessonNames) {
-    if (unmasteredOlderTasks.length >= 8) break;
+    if (unmasteredOlderTasks.length >= 10) break;
 
     const lWords = olderVItems.filter(it => it.lesson === lName);
     const lQuizzes = olderQItems.filter(it => it.lesson === lName);
 
     for (let it of lWords) {
-      if (unmasteredOlderTasks.length >= 8) break;
+      if (unmasteredOlderTasks.length >= 10) break;
       const mIn = getSavedMastery(it.question, 'DIR_IN');
       const mOut = getSavedMastery(it.question, 'DIR_OUT');
       if (mIn < 2 || mOut < 2) {
@@ -398,7 +487,7 @@ function startCampaign() {
     }
 
     for (let qIt of lQuizzes) {
-      if (unmasteredOlderTasks.length >= 8) break;
+      if (unmasteredOlderTasks.length >= 10) break;
       if (getSavedMastery(qIt.question, 'DIR_OUT') < 2) {
         unmasteredOlderTasks.push({ type: 'KVIZ', data: qIt, wave: 1 });
       }
@@ -408,7 +497,7 @@ function startCampaign() {
   if (unmasteredOlderTasks.length > 0) {
     qRevision = unmasteredOlderTasks;
   } else if (olderVItems.length > 0) {
-    let shuffledOlder = [...olderVItems].sort(() => Math.random() - 0.5).slice(0, 3);
+    let shuffledOlder = [...olderVItems].sort(() => Math.random() - 0.5).slice(0, 4);
     shuffledOlder.forEach(it => {
       if (isLongSentenceItem(it.question)) {
         qRevision.push({ type: 'SCRAMBLE', data: it, wave: 1 });
@@ -418,6 +507,7 @@ function startCampaign() {
     });
   }
 
+  // 2. Aktuální lekce (+30 %: až 11 slovíček + 8 kvízů)
   let unmasteredVItems = currentVItems.filter(it =>
     getSavedMastery(it.question, 'DIR_IN') < 2 || getSavedMastery(it.question, 'DIR_OUT') < 2
   );
@@ -430,11 +520,11 @@ function startCampaign() {
   });
 
   let targetVItems = [...unmasteredVItems];
-  if (targetVItems.length < 8) {
+  if (targetVItems.length < 11) {
     let masteredVItems = currentVItems.filter(it => !unmasteredVItems.includes(it)).sort(() => Math.random() - 0.5);
     targetVItems = [...targetVItems, ...masteredVItems];
   }
-  targetVItems = targetVItems.slice(0, 8);
+  targetVItems = targetVItems.slice(0, 11);
 
   targetVItems.forEach(it => {
     const mIn = getSavedMastery(it.question, 'DIR_IN');
@@ -452,41 +542,23 @@ function startCampaign() {
     const mb = getSavedMastery(b.question, 'DIR_OUT');
     if (ma !== mb) return ma - mb;
     return Math.random() - 0.5;
-  }).slice(0, 6);
+  }).slice(0, 8);
   sortedQuizzes.forEach(it => qGrammar.push({ type: 'KVIZ', data: it, wave: 2 }));
 
   qRevision.sort(() => Math.random() - 0.5); qNewPassive.sort(() => Math.random() - 0.5);
   qNewActive.sort(() => Math.random() - 0.5); qGrammar.sort(() => Math.random() - 0.5); qSentences.sort(() => Math.random() - 0.5);
 
   q = [...qRevision, ...qNewPassive, ...qNewActive, ...qGrammar, ...qSentences];
-  if (q.length > 40) q = q.slice(0, 40);
-  assignHardScrambles(q, 2);
+  if (q.length > 55) q = q.slice(0, 55);
+  assignHardScrambles(q);
+
+  const localItemsForCmp = [...currentVItems, ...olderVItems];
   q.forEach(task => {
     if (task.type === 'QUIZ_OUT' || task.type === 'QUIZ_IN') {
       const isOut = task.type === 'QUIZ_OUT';
       const correctAns = isOut ? task.data.question : cleanCzechTranslation(task.data.answer);
-      let localItems = [...currentVItems, ...olderVItems];
 
-      let shortItems = localItems.filter(i => {
-        const qWords = i.question.replace(/\s*\([^)]*\)/g, '').trim().split(/\s+/).length;
-        const aWords = cleanCzechTranslation(i.answer).replace(/\s*\([^)]*\)/g, '').trim().split(/\s+/).length;
-        const isSentence = /[.?!]$/.test(i.question.trim());
-        return qWords <= 3 && aWords <= 4 && !isSentence;
-      });
-      if (shortItems.length < 4) shortItems = localItems;
-
-      let pool = [...new Set(shortItems.map(i => isOut ? i.question : cleanCzechTranslation(i.answer)))].filter(ans => ans !== correctAns);
-
-      if (selectedSubject === "Matematika") {
-        pool = generateMathDistractors(correctAns, pool);
-      } else if (pool.length > 0) {
-        while (pool.length < 3) pool.push(pool[Math.floor(Math.random() * pool.length)]);
-      } else {
-        pool = ["...", "...", "..."];
-      }
-
-      pool.sort(() => Math.random() - 0.5);
-      task.opts = [correctAns, ...pool.slice(0, 3)].sort(() => Math.random() - 0.5);
+      task.opts = buildSmartQuizOptions(task, allVItems, localItemsForCmp, isOut);
       task.correctAns = correctAns;
       task.prompt = isOut ? cleanCzechTranslation(task.data.answer) : task.data.question;
 
@@ -497,7 +569,8 @@ function startCampaign() {
     } else if (task.type === 'SCRAMBLE') {
       const raw = task.data.question.replace(/\s*\([^)]*\)/g, '').trim();
       const isWordMode = (raw.split(/\s+/).length >= 3 || raw.length > 15);
-      const tokens = isWordMode ? (raw.includes('-') ? raw.split('-').map(s => s.trim()) : raw.split(/\s+/)) : getGraphemes(raw);
+      const letterRaw = raw.replace(/[.?!]+$/g, '').trim();
+      const tokens = isWordMode ? (raw.includes('-') ? raw.split('-').map(s => s.trim()) : raw.split(/\s+/)) : getGraphemes(letterRaw);
       const distractors = (task.isHard && typeof buildScrambleDistractors === "function")
         ? buildScrambleDistractors(tokens, isWordMode, task.data.question, allVItems, selectedSubject)
         : [];
