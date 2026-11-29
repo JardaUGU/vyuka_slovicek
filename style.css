@@ -408,6 +408,13 @@ footer { height: 32px; background-color: var(--col-card); border-top: 1px solid 
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
   animation: petToastPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
+.pet-speech-toast {
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.pet-speech-toast.fade-out {
+  opacity: 0;
+  transform: translate(-50%, 10px);
+}
 .pet-speech-avatar {
   font-size: 38px;
   line-height: 1;
