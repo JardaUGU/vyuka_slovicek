@@ -16,6 +16,7 @@ const CHEST_ITEMS = [
   { id: 'boost_xp2',  name: '⚡ Lektvar 2× XP (30 min)', cost: 20, kind: 'consumable', desc: 'Zdvojnásobí všechna získaná XP na 30 minut.' },
   { id: 'pass_snake', name: '🐍 Vstupenka: Vždy Had', cost: 10, kind: 'consumable', desc: 'Po příští lekci Kampaně dostaneš určitě Hada.' },
   { id: 'pass_pexeso', name: '🃏 Vstupenka: Vždy Pexeso', cost: 10, kind: 'consumable', desc: 'Po příští lekci Kampaně dostaneš určitě Pexeso.' }
+  { id: 'pet_feast', name: '🍖 Královská hostina', cost: 15, kind: 'consumable', desc: 'Nakrmí všechna tvá zvířátka najednou na maximum.' },
 ];
 
 let chestLiveTimer = null;
@@ -262,9 +263,15 @@ function useChestItem(itemId) {
     st.boosts.xp2Until = baseTime + 30 * 60 * 1000;
   } else if (itemId === 'pass_snake') {
     st.boosts.nextMinigame = 'SNAKE';
+    
   } else if (itemId === 'pass_pexeso') {
     st.boosts.nextMinigame = 'PEXESO';
-  } else {
+  } else if (itemId === 'pet_feast') {
+  if (typeof feedAllPetsRoyalFeast !== 'function' || !feedAllPetsRoyalFeast(currentUser.name)) {
+    alert("Zatím nemáš žádná zvířátka, která by šlo nakrmit!");
+    return;
+  }
+}  else {
     return;
   }
 
