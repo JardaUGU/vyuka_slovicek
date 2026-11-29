@@ -5,89 +5,71 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
 1. AUDIO A TTS (audio_tts.js):
    - Funkce speakWord() MUSÍ vždy odřezávat jména postav před dvojtečkou (např. "Lucy:") a mazat emotikony (jinak čte "Girl").
    - Před spuštěním nového čtení musí speakWord() vždy vyčistit předchozí speakTimeoutId (clearTimeout), aby opožděný timeout předchozího slova nezrušil čtení nového slova (např. při rychlé střelbě na terč).
-   - TTS NESMÍ číst české kontrolní otázky v příbězích (mají options, ale chybí v nich "___") a nikdy nečte v předmětu Matematika.
+   - TTS podporuje EN (en-GB), DE (de-DE), RU (ru-RU, odstraňuje kombinovaný přízvuk \u0301), ES (es-ES), HE (he-IL) a CS (cs-CZ).
+   - TTS NESMÍ číst české kontrolní otázky v příbězích (mají options, ale chybí v nich "___") a nikdy nečte v předmětu Matematika (mazlíček při povzbuzování v Matematice používá klíč "PetCZ", nikoliv "Matematika").
    - TTS NESMÍ číst obsah kulatých závorek (např. v němčině "Sie (ona)").
+   - Hlasové povzbuzení mazlíčka v lekci (speakPetVoiceSafely) nesmí přerušit právě čtené slovíčko ze cvičení; počká, až bude speechSynthesis volná.
 
 2. HERNÍ LOGIKA (game_*.js):
    - "Řada na čas" (SEQ) NESMÍ používat FIFO! Tlačítka se míchají jen jednou na začátku (s mezerami v pořadí), po kliknutí se doplní nové slovo přímo do uvolněného slotu a na konci sloty mizí.
-   - Skládání (Scramble) MUSÍ před rozpadem na kostičky odstranit závorky z textu (jak v běžné hře, tak v Kampani a Chytrém tréninku). Po složení všech slov bloku (např. 15) se hra musí ukončit obrazovkou Dokončeno (nesmí jet do nekonečna).
-   - Podporuje také režim Těžké skládání (isHard): bez nápovědných políček délky (_ _ _), s 2–3 falešnými kostičkami navíc (buildScrambleDistractors), možností vracet vložené kostičky kliknutím a ručním vyhodnocením tlačítkem ZKONTROLOVAT ✓.
-   - Had (Snake) NESMÍ započítávat čas do studyTimeru. Životy hada jsou značeny ikonou 🐍, zatímco ❤️ jsou nevyužitá srdíčka z lekce Kampaně a mince jsou v SVG (coinIcon). Na startu při stisku opačného směru se had otočí a rozjede. Po vypršení štítu, pauze (⚙️ Výbava) nebo po smrti zůstává otevřené jednotné okno Výbavy hada, dokud hráč neklikne na pokračování; smyčka (runSnakeLoop) se po návratu znovu nastartuje. Nejdelší dosažený had (maxSnake) se ukládá do profilu pouze při čisté hře bez použití štítu a dokoupených životů.
-   - Padající slova (Arcade) musí padat plynule bez ohledu na stav proměnné isTimerPaused.
-   - Střelba na terč (Target - game_target.js): Zobrazuje až 8 cizích slov po obvodu a české slovo v kruhu uprostřed. Při tažení kruhu se vykresluje SVG laserová čára ze středu. Zásah se vyhodnocuje okamžitě při dotyku úzkého středu puku (poloměr 14px, aby hráč nezavadil o okolní slova) s terčem, bez čekání na puštění tlačítka/prstu. Slova v sadě (max 15) se v rámci jednoho kola NEOPAKUJÍ.
+   - Skládání (Scramble) MUSÍ před rozpadem na kostičky odstranit závorky z textu (jak v běžné hře, tak v Kampani a Chytrém tréninku). V písmenkovém režimu (!isWordMode) se odstraňuje i koncová interpunkce [.?!]+$, aby na konci věty netrčela samostatná kostička tečky. Po složení všech slov bloku (např. 15) se hra musí ukončit obrazovkou Dokončeno.
+   - Podporuje režim Těžké skládání (isHard): bez nápovědných políček délky, s 3–4 falešnými kostičkami navíc (buildScrambleDistractors, včetně podpory azbuky i hebrejštiny), možností vracet vložené kostičky kliknutím a ručním vyhodnocením tlačítkem ZKONTROLOVAT ✓. V Kampani i Chytrém tréninku je cca 70 % skládání nastaveno jako Těžké (vždy nadpoloviční většina).
+   - Had (Snake) NESMÍ započítávat čas do studyTimeru. Životy hada jsou značeny ikonou 🐍, zatímco ❤️ jsou nevyužitá srdíčka z lekce Kampaně a mince jsou v SVG (coinIcon). Na startu při stisku opačného směru se had otočí a rozjede. Po vypršení štítu, pauze (⚙️ Výbava) nebo po smrti zůstává otevřené jednotné okno Výbavy hada, dokud hráč neklikne na pokračování; smyčka (runSnakeLoop) se po návratu znovu nastartuje. Nejdelší dosažený had (maxSnake) se ukládá do profilu pouze při čisté hře bez použití štítu a dokoupených životů. Falešná písmena v Hadovi používají abecedu podle jazyka slova (latinka, azbuka nebo hebrejština).
+   - Padající slova (Arcade) musí padat plynule bez ohledu na stav proměnné isTimerPaused; v režimu TRANSLATE se falešné možnosti deduplikují.
+   - Střelba na terč (Target - game_target.js): Zobrazuje až 8 cizích slov po obvodu a české slovo v kruhu uprostřed. Při tažení kruhu se vykresluje SVG laserová čára ze středu. Zásah se vyhodnocuje okamžitě při dotyku úzkého středu puku (poloměr 14px) s terčem, bez čekání na puštění tlačítka/prstu. Slova v sadě (max 15) se v rámci jednoho kola NEOPAKUJÍ.
 
 3. MATEMATIKA A ZLOMKY (game_math.js):
    - Zlomky se vykreslují přes CSS flexbox vertikálně (čitatel, čára, jmenovatel). Mínusy a plusy ve výrazu se MUSÍ nahrazovat mezerami PŘED vygenerováním HTML zlomku (jinak se rozbije CSS "inline-flex"). Formát [a/b] v textu úloh převádí funkce formatPromptText() na vertikální zlomek.
-   - Při stisku klávesnice v matematice se aktualizuje pouze div "#math-keyboard-input" (nesmí se volat celé renderActiveGame, jinak skáče obrazovka).
+   - Při stisku klávesnice v matematice se aktualizuje pouze div "#math-keyboard-input" (nesmí se volat celé renderActiveGame).
    - Tlačítko mazání na klávesnici funguje jako Backspace (⌫ - maže poslední znak, má pevnou hnědou barvu #b45309 čitelnou i v Matrix skinu).
-   - V krokových zlomcích se chybné nebo nekrácené matematické mezivýsledky vždy zapisují do historie s komentářem (nepoužívat blokující alert; alert se používá jen u syntakticky neplatného zápisu).
+   - V krokových zlomcích se chybné nebo nekrácené matematické mezivýsledky vždy zapisují do historie s komentářem (alert se používá jen u syntakticky neplatného zápisu).
 
-4. OBCHOD, SÉRIE A NAVIGACE (main.js, economy_xp.js, streak.js, game_core.js, ui_modals.js):
+4. EKONOMIKA, TRUHLA, MAZLÍČCI, SÉRIE A NAVIGACE (main.js, economy_xp.js, streak.js, chest.js, pet.js, game_core.js, ui_modals.js):
    - Zlaťáky se v HTML vykreslují přes jednotné inline SVG coinIcon() (nikoliv emoji 🪙, které na iPhone vypadá jako měsíc); v textových alert() hláškách se píše slovně "mincí/minci".
-   - Zmrazení série (Streak Freeze) se reálně odečítá z inventáře uživatele za každý vynechaný den (jak na frontendu v streak.js, tak na backendu v kod.gs ve funkci updateUserStreakInSheet).
-   - Kontrola denní série (Streak) vždy normalizuje datum z Google Sheets i localStorage do YYYY-MM-DD (Utilities.formatDate / parseDateOnlyStr) a porovnává novější platné datum (ochrana proti Date objektům a UTC posunu). Stav série (FREEZABLE / BROKEN) se vyhodnocuje a zobrazuje ještě před splněním dnešního cíle.
-   - Tlačítko Zpět (goBack) musí vždy zastavit i časovače Řady na čas (seqTimerInterval, seqInactivityTimer) a v případě předčasného odchodu z Hada v Kampani proplatit nevyužitá ❤️ na mince (cashOutSnakeLessonHearts). Z obrazovky ADVENT vrací na SELECT_SUBJECT.
+   - Truhla (chest.js): Diamant (💎 = 25 mincí) a poklady (50–250 mincí) i nepoužité boosty jsou 100 % vratné bez poplatku. Poklady v Truhle generují průběžný spořící úrok 5 % za 24 hod (max 14 dní na jeden výběr), zobrazovaný živě na 3 desetinná místa; při >= 1 lze vybrat celé mince a při >= 25 lze úrok proměnit přímo na 💎 Diamant. Praktické boosty: ⚡ Lektvar 2× XP (30 min), 🐍 Vstupenka: Vždy Had, 🃏 Vstupenka: Vždy Pexeso, 🍖 Královská hostina.
+   - Domácí mazlíčci (pet.js): Max 6 zvířat libovolné kombinace (Myška 20, Mořský koník 35 se vlastním SVG, Kočka 50, Papoušek 70, Pes 90, Tygr 150, Slon 250). Pravidla krmení jsou uváděna lidsky ("Stačí 1 porce na X dní", "Potřebuje 2 porce každý den"). Zvíře lze vrátit za 50 % ceny. Po splnění denního limitu dostává žák +1 porci krmiva zdarma (max 1× denně). Sytá zvířata dávají XP bonus (součet do stropu +50 % XP) a každých 5 dobrých odpovědí se objeví bublina na 6,5 s (cizojazyčně + český překlad + hlas). V Pokojíčku mluví česky podle stavu jídla a studia.
+   - Zmrazení série (Streak Freeze) se reálně odečítá z inventáře za každý vynechaný den (streak.js i kod.gs). Datum se vždy normalizuje do YYYY-MM-DD.
+   - Tlačítko Zpět (goBack) zastavuje časovače SEQ, Arcade, Snake, Pexeso, Target i live timer Truhly (`stopChestLiveTimer`). Z AVATAR_SHOP, CHEST a PETS vrací na SHOP; z ADVENT vrací na SELECT_SUBJECT.
    - Přepínání obrazovek a zavírání modalu skryje systémovou klávesnici na Androidu (hideSystemKeyboard).
-   - Úvodní obrazovka výběru uživatele (SELECT_USER) se vždy vykresluje ve výchozím skinu (default), aby následující žák neviděl skin předchozího uživatele.
-   - Z AVATAR_SHOP vrací goBack() zpět na SHOP a ruší neuložený náhled panáčka (cancelAvatarPreview).
-   - Přihlášení k zamčenému profilu (selectUser) i nastavení PINu (setUserPIN) používají vnořený HTML modal (openPinModal) s přepínačem 👁️ a okamžitým uzamčením/rozostřením <input> při zavření.
-   - Ověření PINu i zobrazení ikony 🔒 vždy upřednostňují hodnotu z cloudu (u.pin !== undefined), i když je prázdná.
-   - getQuickChoiceMode() normalizuje diakritiku názvu předmětu (funguje pro "Němčina" i "Čeština").
+   - SELECT_USER se vždy vykresluje ve výchozím skinu (default).
+   - Přihlášení i nastavení PINu používají vnořený HTML modal (openPinModal) s přepínačem 👁️ a prioritou cloud PINu (u.pin !== undefined).
+   - Vázání předmětu/cesty na studenta (`isItemAllowedForGrade` v main.js): kontroluje `it.allowedUsers` a `appData.subjectBindings` ještě před třídou a režimem Dospělý (třída >= 90).
 
 5. ZOBRAZENÍ A OBRAZOVKY (ui_menus.js, ui_games.js, advent.js):
 5.1. Globální rozložení (Header a Footer)
-   - Horní lišta (Header): zleva tlačítko Zpět (<), drobečková navigace, zprava přepínač automatického čtení (🔊 Auto / 🔇 Vyp), box denního času studia, tlačítko ruční synchronizace (🔄).
-   - Spodní lišta (Footer): vlevo "Žák: Jméno", uprostřed stav systému ("OK: X úloh" nebo "Offline", kliknutí vynutí tvrdý reload), vpravo denní cíl ("X / 15 min ⏱️").
-   - Přepínač automatického čtení (.tts-toggle-btn) má white-space: nowrap; flex-shrink: 0;.
+   - Header: Zpět (<), drobečková navigace, 🔊 Auto / 🔇 Vyp (white-space: nowrap; flex-shrink: 0;), časomíra studia, 🔄.
+   - Footer: "Žák: Jméno", "OK: X úloh" / "Offline", denní cíl.
 
 5.2. Výběr uživatele (SELECT_USER)
    - Profily jsou seřazeny sestupně podle týdenních XP (při shodě podle celkových XP).
-   - Stupně vítězů: 1. místo (🥇) je nahoře uprostřed se zlatým zvýrazněním, 2. a 3. místo (🥈, 🥉) pod ním vedle sebe ve dvou sloupcích, následuje oddělovač a ostatní soutěžící v dvousloupcové mřížce.
-   - Každá dlaždice přehledně rozlišuje týdenní XP (🏆 Týden: X XP), úroveň s celkovými XP a postupovým barem (⚡ Lv.X · Celkem: Y XP), stav série (📅 otevírá modal historie 7 dní), SVG panáčka (renderAvatarSVG) a SVG mince. Pod profily je Týdenní rodinná liga.
+   - Stupně vítězů: 1. místo (🥇) nahoře uprostřed, 2. a 3. místo (🥈, 🥉) pod ním vedle sebe, oddělovač a ostatní soutěžící v mřížce 2 sloupců.
+   - Každá dlaždice jasně rozlišuje Týdenní XP a Úroveň + Celkové XP (s postupovým barem), zobrazuje sérii (📅), SVG panáčka, SVG mince, případně diamanty a mazlíčky. Pod profily je Týdenní rodinná liga.
 
-5.3. Výběr předmětu (SELECT_SUBJECT)
-   - Žák vidí jen předměty své třídy (plus kampaně), dospělý (třída >= 90) vidí všechny ročníky.
-   - Nahoře široká karta "Obchod, Vzhledy a Profil" (ukazuje SVG avatar, úroveň, celkové i týdenní XP s postupovým barem, mince, zmrazení a skiny).
-   - Od 24. listopadu (odpočet) a po celý prosinec (1.–31. 12.) zobrazuje dlaždici "🎄 Adventní kalendář".
-   - Následuje dvousloupcová mřížka předmětů (Matematika vždy první, kampaně zeleně s 🚀).
+5.3. Výběr předmětu (SELECT_SUBJECT) & Advent (advent.js)
+   - Žák vidí jen předměty své třídy (plus veřejné kampaně a na něj vázané cesty); dospělý (>= 90) vidí vše kromě cizích vázaných cest.
+   - Nahoře široká karta "Obchod, Mazlíčci & Truhla" (avatar, úroveň, celkové/týdenní XP, mince, 💎, zmrazení, skiny, mazlíčci).
+   - Od 24. 11. odpočet a 1.–31. 12. dlaždice "🎄 Adventní kalendář": 24 okének, 1 splněný denní limit = otevření právě 1 libovolného dosud neotevřeného okénka od 1 do dnešního dne (včetně zpětných za nesplněné dny).
 
-5.4. Adventní kalendář (ADVENT - advent.js)
-   - 24 očíslovaných okének v mřížce 4×6.
-   - Pravidlo: 1 splněný denní limit = možnost otevřít právě 1 libovolné dosud neotevřené okénko od 1 do aktuálního dne v prosinci (max 24), takže lze získávat i zpětně za nesplněné dny (bez dalších složitostí). Budoucí dny jsou zamčené (🔒).
-   - Odměny (mince, XP, Zmrazení série) se ověřují a připisují na serveru v `kod.gs` (akce `claim_advent`) podle serverového času.
+5.4. Obchod a Profil (SHOP), Truhla (CHEST), Mazlíčci (PETS), Šatník (AVATAR_SHOP)
+   - SHOP obsahuje odkazy do Pokojíčku mazlíčků (🐾), Truhly (🧰), Šatníku panáčka (👕), kartu Úroveň & XP, Průkaz studenta, 7denní historii série, Týdenní rodinnou ligu, PIN, Zmrazení série (20 mincí) a Vzhledy.
 
-5.5. Obchod a Profil (SHOP) & Šatník panáčka (AVATAR_SHOP)
-   - SHOP: dlaždice 👕 Šatník panáčka, karta Úroveň a XP (celkové i týdenní XP), Průkaz studenta, 7denní historie série, Týdenní rodinná liga, Ochrana profilu (PIN), Zmrazení série (20 mincí), Vzhledy (Náhled -> Koupit -> Nasadit).
-   - AVATAR_SHOP: velký náhled SVG panáčka a 6 kategorií výbavy.
-
-5.6. Kampaň (CAMPAIGN_HUB), Lekce (SELECT_GROUP) a Hry (SELECT_GAME)
-   - CAMPAIGN_HUB: ukazatel CEFR, box aktivní lekce s hranicí 85 %, vertikální klikací SVG cesta s příběhy jako bočními tlačítky.
-   - SELECT_GROUP / SELECT_GAME: Matematika s nekonečným drillem + tabulkové lekce; nahoře tlačítko "🧠 SPUSTIT CHYTRÝ TRÉNINK", pod ním sekce Studium a Hry.
-
-5.7. Aktivní hra (PLAYING)
-   - Nahoře bargraf postupu (a Pacer mezičasů u SEQ/TARGET), uprostřed zadání s 🔊 (.prompt-box:has(.audio-btn) má 46px odsazení po stranách), dole ovládací prvky.
+5.5. Kampaň (CAMPAIGN_HUB), Lekce (SELECT_GROUP), Hry (SELECT_GAME) a Aktivní hra (PLAYING)
+   - CAMPAIGN_HUB: CEFR ukazatel (včetně ruštiny), box aktivní lekce s hranicí 85 %, vertikální SVG cesta s příběhy jako bočními tlačítky.
+   - SELECT_GAME: "🧠 SPUSTIT CHYTRÝ TRÉNINK", Studium a Hry.
+   - PLAYING: bargraf postupu, Pacer u SEQ/TARGET, .prompt-box:has(.audio-btn) má 46px odsazení po stranách.
 
 6. ARCHITEKTURA SOUBORŮ A SYNCHRONIZACE:
-   - main.js: globální stav, časomíra, přihlášení, navigace mezi obrazovkami.
-   - ui_modals.js: coinIcon(), openPinModal(), openStreakModal(), showFloatingPoint(), triggerConfetti(), hideSystemKeyboard().
-   - economy_xp.js: mince, inventář, skiny, XP, úrovně (250 × level XP) a Level Up banner.
-   - streak.js: výpočet a aktualizace 7denní historie a série.
-   - avatar.js: katalog předmětů a generátor SVG panáčka (renderAvatarSVG).
-   - advent.js: Adventní kalendář (24 dnů a odměny).
-   - api_sync.js: komunikace s Google Sheets. Při chybě serveru (json.status === "error") nepřepisuje funkční lokální cache. Synchronizuje čas, sérii, PIN, avatara, advent i XP — pokud má zařízení lokálně víc XP než cloud (např. po offline hře na mobilu), automaticky je dopíše na server přes `sync_xp`.
-   - audio_tts.js: zvukové efekty a TTS (včetně WebAudio odemčení pro iOS).
-   - game_core.js: přepínání her, ukládání mistrovství, goBack() a addReward() (posílá totalXp/weeklyXp s keepalive: true).
-   - game_modes.js, game_math.js, game_snake.js, game_arcade.js, game_pexeso.js, game_target.js, game_campaign.js, game_story.js: herní logiky.
-   - ui_menus.js, ui_games.js: vykreslování menu a her (načítají se na konci index.html).
+   - main.js, ui_modals.js, economy_xp.js, streak.js, avatar.js, advent.js, chest.js, pet.js, api_sync.js, audio_tts.js, game_core.js, game_modes.js, game_math.js, game_snake.js, game_arcade.js, game_pexeso.js, game_target.js, game_campaign.js, game_story.js, ui_menus.js, ui_games.js (poslední dva načítané na konci index.html).
+   - api_sync.js: při `json.status === "error"` nepřepisuje cache; obousměrně dosynchronizuje vyšší lokální XP přes `sync_xp`; synchronizuje čas, sérii, PIN, avatara, advent, truhlu a mazlíčky.
+   - game_core.js: `addReward()` násobí XP bonusem série × lektvaru 2× XP × sytých mazlíčků, spouští `onPetGoodAnswer()` a posílá `totalXp` / `weeklyXp` s `keepalive: true`.
 
 7. CHYTRÝ TRÉNINK A KAMPAŇ (game_campaign.js):
-   - Krátké výrazy se členem nebo do 3 slov (např. "der Hund", "a cat") se již nepovažují za dlouhou větu (`isLongSentenceItem` až > 3 slova nebo > 22 znaků).
-   - V Chytrém tréninku (startSmartMix) i Kampani (startCampaign) platí postupnost: Pasivně Cizí ➔ CZ (QUIZ_IN, vlna 1) -> Aktivně CZ ➔ Cizí (QUIZ_OUT, vlna 2) -> Skládání (SCRAMBLE, vlna 3). Nové či neprocvičené slovo nesmí jít rovnou na skládání bez předchozího poznání.
-   - Matematika v Chytrém tréninku nikdy negeneruje skládání (SCRAMBLE); falešné možnosti tvoří `generateMathDistractors()`.
+   - Krátké výrazy do 3 slov (např. "der Hund", "a cat") procházejí postupně: Pasivně (QUIZ_IN, vlna 1) -> Aktivně (QUIZ_OUT, vlna 2) -> Skládání (SCRAMBLE, vlna 3).
+   - Funkce `buildSmartQuizOptions()` přísně odděluje věty od slov: k větě losuje jen podobné věty (podle společných slov a délky), ke slovu preferuje položky ze stejného `Tema` a shodného typu členu.
+   - Kampaň (`startCampaign`): +30 % delší lekce (až 10 staršího opakování, 11 slov z aktuální lekce, 8 kvízů, celkový strop fronty 55 úloh). Při dokončení respektuje vstupenku z Truhly (`consumeCampaignMinigamePass`: Vždy Had / Vždy Pexeso).
 
 8. STRUKTURA DAT V GOOGLE SHEETS (kod.gs):
-   - doPost používá LockService s čekáním až 25s (`tryLock(25000)`).
-   - `updateUserXpInSheet` používá idempotentní `Math.max(curXp, clientTotalXp)` (a totéž pro WeeklyXP v aktuálním týdnu), takže se XP neztratí ani nesečtou dvakrát při příchodu požadavků v jiném pořadí.
-   - List "Uzivatele": Jmeno | Trida | DenniCilMinut | Streak | StreakLastDate | Zlataky | Item_Zmrazeni | ... dynamické sloupce přes ensureColumn (PIN, Skiny, AktivniSkin, MaxSnake, StreakFreezeDates, XP, WeeklyXP, WeeklyStart, AvatarItemy, AvatarVybava, Advent, AdventLastDate).
-   - Akce `claim_advent` ověřuje serverové datum v prosinci, splnění denního cíle a limit 1 okénka za den (`AdventLastDate`).
-   - List "Pokrok", "Aktivita" (noční údržba cleanupOldActivity maže záznamy > 10 dní) a listy předmětů přes getDisplayValues().
+   - doPost používá `LockService.tryLock(25000)`.
+   - List "Uzivatele": Jmeno | Trida | DenniCilMinut | Streak | StreakLastDate | Zlataky | Item_Zmrazeni | Item_Krmivo | Start_... | dynamické sloupce přes ensureColumn (PIN, Skiny, AktivniSkin, MaxSnake, StreakFreezeDates, XP, WeeklyXP, WeeklyStart, AvatarItemy, AvatarVybava, Advent, AdventLastDate, VazaneCesty, Chest, ChestSavings, ChestLastTs, ChestBoosts, Pets, PetFreeFoodDate).
+   - Desetinná čísla i datumy se zapisují s apostrofem `'`, aby je české Google Sheets neměnily na datum.
+   - Listy předmětů čteny přes `getDisplayValues()`; volitelné vázání listu v buňce `I1` (`Student: Jmeno`) nebo přes `VazaneCesty` v `Uzivatele`.
