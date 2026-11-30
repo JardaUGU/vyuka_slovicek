@@ -15,7 +15,7 @@ const PET_CATALOG = [
     xpBonusPct: 2,
     feedDays: 5,
     maxDays: 10,
-    voice: { pitch: 1.42, rate: 1.02 },
+    voice: { pitch: 2.0, rate: 1.04 },
     ruleText: 'Stačí 1 porce na 5 dní.',
     desc: 'Nenáročná kamarádka pro začátek (+2 % XP).'
   },
@@ -27,7 +27,7 @@ const PET_CATALOG = [
     xpBonusPct: 3,
     feedDays: 4,
     maxDays: 8,
-    voice: { pitch: 1.38, rate: 1.0 },
+    voice: { pitch: 1.95, rate: 1.02 },
     ruleText: 'Stačí 1 porce na 4 dny.',
     desc: 'Kouzelný mořský kamarád (+3 % XP).'
   },
@@ -39,7 +39,7 @@ const PET_CATALOG = [
     xpBonusPct: 5,
     feedDays: 3,
     maxDays: 6,
-    voice: { pitch: 1.30, rate: 0.98 },
+    voice: { pitch: 1.85, rate: 1.0 },
     ruleText: 'Stačí 1 porce na 3 dny.',
     desc: 'Ráda přede při dobrých odpovědích (+5 % XP).'
   },
@@ -51,7 +51,7 @@ const PET_CATALOG = [
     xpBonusPct: 8,
     feedDays: 2,
     maxDays: 4,
-    voice: { pitch: 1.35, rate: 1.02 },
+    voice: { pitch: 1.92, rate: 1.04 },
     ruleText: 'Stačí 1 porce na 2 dny.',
     desc: 'Učenlivý mluvka, co miluje slovíčka (+8 % XP).'
   },
@@ -63,7 +63,7 @@ const PET_CATALOG = [
     xpBonusPct: 10,
     feedDays: 2,
     maxDays: 4,
-    voice: { pitch: 1.14, rate: 0.98 },
+    voice: { pitch: 1.72, rate: 1.0 },
     ruleText: 'Stačí 1 porce na 2 dny.',
     desc: 'Věrný parťák k učení (+10 % XP).'
   },
@@ -75,7 +75,7 @@ const PET_CATALOG = [
     xpBonusPct: 15,
     feedDays: 1,
     maxDays: 2,
-    voice: { pitch: 0.86, rate: 0.93 },
+    voice: { pitch: 1.55, rate: 0.96 },
     ruleText: 'Potřebuje 1 porci každý den.',
     desc: 'Silný šampion s velkou chutí (+15 % XP).'
   },
@@ -87,7 +87,7 @@ const PET_CATALOG = [
     xpBonusPct: 25,
     feedDays: 0.5,
     maxDays: 1.5,
-    voice: { pitch: 0.78, rate: 0.88 },
+    voice: { pitch: 1.45, rate: 0.92 },
     ruleText: 'Potřebuje 2 porce každý den.',
     desc: 'Královský jedlík s největším bonusem (+25 % XP).'
   }
@@ -471,7 +471,7 @@ function speakPetVoiceSafely(text, subjName, immediate = false, petType = '') {
   if (typeof speakWord !== "function") return;
 
   const spec = PET_CATALOG.find(c => c.type === petType);
-  const voiceOpts = spec && spec.voice ? { ...spec.voice, isPet: true } : { pitch: 1.3, rate: 0.98, isPet: true };
+  const voiceOpts = spec && spec.voice ? { ...spec.voice, isPet: true } : { pitch: 1.9, rate: 1.0, isPet: true };
   const ttsSubj = (!subjName || subjName === "Matematika") ? "PetCZ" : subjName;
 
   if (immediate) {
@@ -508,7 +508,7 @@ function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "", immedia
   el.id = "pet-speech-toast";
   el.className = "pet-speech-toast";
   el.innerHTML = `
-    <div class="pet-speech-avatar">${renderPetIcon(pet.type, 38)}</div>
+    <div class="pet-speech-avatar">${renderPetIcon(pet.type, 76)}</div>
     <div class="pet-speech-content">
       <div class="pet-speech-name">${pet.name}</div>
       <div class="pet-speech-main">${phraseObj.text}</div>
@@ -610,16 +610,16 @@ function renderPetsScreen(main, bSubj, bGroup) {
 
   main.innerHTML = `
     <div style="padding:4px;">
-      <div style="background:linear-gradient(135deg, #064e3b, #0f172a); border:2px solid var(--col-green); border-radius:12px; padding:12px; margin-bottom:12px;">
+      <div style="background:linear-gradient(135deg, #064e3b, #0f172a); border:2px solid var(--col-green); border-radius:12px; padding:12px; margin-bottom:12px; color:#f8fafc;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <h2 style="color:var(--col-yellow); font-size:19px;">🐾 Pokojíček mazlíčků (${list.length}/${PET_MAX_COUNT})</h2>
-          <span style="font-size:15px; font-weight:bold; color:var(--col-yellow);">${coins} ${coinSvg}</span>
+          <h2 style="color:#facc15; font-size:19px;">🐾 Pokojíček mazlíčků (${list.length}/${PET_MAX_COUNT})</h2>
+          <span style="font-size:15px; font-weight:bold; color:#facc15;">${coins} ${coinSvg}</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:13px;">
-          <span>🍖 Zásoba krmiva: <b style="color:var(--col-yellow);">${food} porcí</b></span>
-          <span>⚡ Aktivní bonus: <b style="color:var(--col-green);">+${xpInfo.bonusPct} % XP</b> (${xpInfo.fedCount}/${xpInfo.totalCount} sytých)</span>
+          <span>🍖 Zásoba krmiva: <b style="color:#facc15;">${food} porcí</b></span>
+          <span>⚡ Aktivní bonus: <b style="color:#4ade80;">+${xpInfo.bonusPct} % XP</b> (${xpInfo.fedCount}/${xpInfo.totalCount} sytých)</span>
         </div>
-        <div style="font-size:11px; color:var(--col-text-muted); margin-top:6px;">
+        <div style="font-size:11px; color:#cbd5e1; margin-top:6px;">
           💡 Každý den po splnění limitu (15 min) dostaneš <b>+1 porci krmiva zdarma</b>! Kliknutím na zvířátko ho pohladíš a promluví.
         </div>
         <div class="grid-2" style="margin-top:8px; gap:8px;">
@@ -646,7 +646,7 @@ function renderPetsScreen(main, bSubj, bGroup) {
               <div style="background:var(--col-card); border:1.5px solid ${status.isHungry ? 'var(--col-orange)' : 'var(--col-green)'}; border-radius:10px; padding:10px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
                   <div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="interactWithPet('${p.id}')">
-                    ${renderPetIcon(p.type, 36)}
+                    ${renderPetIcon(p.type, 40)}
                     <div>
                       <b style="font-size:16px; color:var(--col-yellow);">${p.name}</b> <span style="font-size:11px; color:var(--col-active-tab);">(${spec.name} · +${spec.xpBonusPct}% XP)</span>
                       <div style="font-size:12px; color:${status.isHungry ? 'var(--col-orange)' : 'var(--col-green)'}; font-weight:bold; margin-top:2px;">${status.label}</div>
@@ -670,7 +670,7 @@ function renderPetsScreen(main, bSubj, bGroup) {
         ${PET_CATALOG.map(spec => `
           <div style="background:var(--col-card); border:1px solid var(--col-card-border); border-radius:9px; padding:10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <div style="display:flex; align-items:center; gap:10px;">
-              ${renderPetIcon(spec.type, 32)}
+              ${renderPetIcon(spec.type, 34)}
               <div>
                 <b style="font-size:15px; color:var(--col-text);">${spec.name}</b> <span style="font-size:11px; color:var(--col-green); font-weight:bold;">+${spec.xpBonusPct} % XP</span>
                 <div style="font-size:12px; color:var(--col-yellow); font-weight:bold;">${spec.ruleText}</div>
