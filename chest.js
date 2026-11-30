@@ -13,10 +13,10 @@ const CHEST_ITEMS = [
   { id: 'trophy',  name: '🏆 Pohár šampiona', cost: 150, kind: 'treasure', desc: 'Trofej pro opravdové přeborníky.' },
   { id: 'crown',   name: '👑 Královská koruna', cost: 250, kind: 'treasure', desc: 'Nejvyšší poklad do sbírky.' },
   // Praktické věci (jdou aktivovat z Truhly nebo vrátit za plnou cenu)
-  { id: 'boost_xp2',  name: '⚡ Lektvar 2× XP (30 min)', cost: 20, kind: 'consumable', desc: 'Zdvojnásobí všechna získaná XP na 30 minut.' },
-  { id: 'pass_snake', name: '🐍 Vstupenka: Vždy Had', cost: 10, kind: 'consumable', desc: 'Po příští lekci Kampaně dostaneš určitě Hada.' },
-  { id: 'pass_pexeso', name: '🃏 Vstupenka: Vždy Pexeso', cost: 10, kind: 'consumable', desc: 'Po příští lekci Kampaně dostaneš určitě Pexeso.' }
-  { id: 'pet_feast', name: '🍖 Královská hostina', cost: 15, kind: 'consumable', desc: 'Nakrmí všechna tvá zvířátka najednou na maximum.' },
+  { id: 'boost_xp2',   name: '⚡ Lektvar 2× XP (30 min)', cost: 20, kind: 'consumable', desc: 'Zdvojnásobí všechna získaná XP na 30 minut.' },
+  { id: 'pass_snake',  name: '🐍 Vstupenka: Vždy Had', cost: 10, kind: 'consumable', desc: 'Po příští lekci Kampaně dostaneš určitě Hada.' },
+  { id: 'pass_pexeso', name: '🃏 Vstupenka: Vždy Pexeso', cost: 10, kind: 'consumable', desc: 'Po příští lekci Kampaně dostaneš určitě Pexeso.' },
+  { id: 'pet_feast',   name: '🍖 Královská hostina', cost: 15, kind: 'consumable', desc: 'Nakrmí všechna tvá zvířátka najednou na maximum.' }
 ];
 
 let chestLiveTimer = null;
@@ -197,7 +197,7 @@ function sellChestItem(itemId) {
   const uKey = currentUser.name.toLowerCase().trim();
   const u = (appData.users || []).find(x => x.name.toLowerCase().trim() === uKey);
 
-  const newCoins = getUserCoins(currentUser.name) + item.cost; // 100 % zpět bez poplatku!
+  const newCoins = getUserCoins(currentUser.name) + item.cost;
   if (u) u.coins = newCoins;
   currentUser.coins = newCoins;
   localStorage.setItem(`coins_${uKey}`, String(newCoins));
@@ -263,15 +263,14 @@ function useChestItem(itemId) {
     st.boosts.xp2Until = baseTime + 30 * 60 * 1000;
   } else if (itemId === 'pass_snake') {
     st.boosts.nextMinigame = 'SNAKE';
-    
   } else if (itemId === 'pass_pexeso') {
     st.boosts.nextMinigame = 'PEXESO';
   } else if (itemId === 'pet_feast') {
-  if (typeof feedAllPetsRoyalFeast !== 'function' || !feedAllPetsRoyalFeast(currentUser.name)) {
-    alert("Zatím nemáš žádná zvířátka, která by šlo nakrmit!");
-    return;
-  }
-}  else {
+    if (typeof feedAllPetsRoyalFeast !== 'function' || !feedAllPetsRoyalFeast(currentUser.name)) {
+      alert("Zatím nemáš žádná zvířátka, která by šlo nakrmit!");
+      return;
+    }
+  } else {
     return;
   }
 
@@ -281,6 +280,7 @@ function useChestItem(itemId) {
 
   if (typeof sndFanfare === "function") sndFanfare();
   sendChestAction("use_boost", itemId);
+  if (itemId === 'pet_feast') alert("🍖 Všechna tvá zvířátka byla královsky nakrmena na maximum!");
   if (typeof renderScreen === "function") renderScreen();
 }
 
@@ -319,22 +319,22 @@ function renderChestScreen(main, bSubj, bGroup) {
 
   main.innerHTML = `
     <div style="padding:4px;">
-      <div style="background:linear-gradient(135deg, #1e1b4b, #0f172a); border:2px solid var(--col-yellow); border-radius:12px; padding:13px; margin-bottom:12px;">
+      <div style="background:linear-gradient(135deg, #1e1b4b, #0f172a); border:2px solid var(--col-yellow); border-radius:12px; padding:13px; margin-bottom:12px; color:#f8fafc;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <h2 style="color:var(--col-yellow); font-size:19px;">🧰 Moje Truhla & Spoření</h2>
-          <span style="font-size:15px; font-weight:bold; color:var(--col-yellow);">${coins} ${coinSvg}</span>
+          <h2 style="color:#facc15; font-size:19px;">🧰 Moje Truhla & Spoření</h2>
+          <span style="font-size:15px; font-weight:bold; color:#facc15;">${coins} ${coinSvg}</span>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
-          <div style="background:rgba(0,0,0,0.28); border:1px solid var(--col-card-border); border-radius:8px; padding:8px; text-align:center;">
-            <div style="font-size:11px; color:var(--col-text-muted);">Hodnota pokladů</div>
-            <div style="font-size:18px; font-weight:bold; color:var(--col-active-tab);">${st.value} ${coinSvg}</div>
-            <div style="font-size:10px; color:var(--col-green);">+${dailyYield} / den (5 %)</div>
+          <div style="background:rgba(0,0,0,0.35); border:1px solid #475569; border-radius:8px; padding:8px; text-align:center;">
+            <div style="font-size:11px; color:#cbd5e1;">Hodnota pokladů</div>
+            <div style="font-size:18px; font-weight:bold; color:#38bdf8;">${st.value} ${coinSvg}</div>
+            <div style="font-size:10px; color:#4ade80;">+${dailyYield} / den (5 %)</div>
           </div>
-          <div style="background:rgba(0,0,0,0.28); border:1px solid var(--col-yellow); border-radius:8px; padding:8px; text-align:center;">
-            <div style="font-size:11px; color:var(--col-text-muted);">Naspořený úrok</div>
-            <div id="chest-live-savings" style="font-size:18px; font-weight:bold; color:var(--col-yellow); font-family:monospace;">${st.liveSavings.toFixed(3)} ${coinSvg}</div>
-            <div style="font-size:10px; color:var(--col-text-muted);">Při 25+ lze směnit za 💎</div>
+          <div style="background:rgba(0,0,0,0.35); border:1px solid #facc15; border-radius:8px; padding:8px; text-align:center;">
+            <div style="font-size:11px; color:#cbd5e1;">Naspořený úrok</div>
+            <div id="chest-live-savings" style="font-size:18px; font-weight:bold; color:#facc15; font-family:monospace;">${st.liveSavings.toFixed(3)} ${coinSvg}</div>
+            <div style="font-size:10px; color:#cbd5e1;">Při 25+ lze směnit za 💎</div>
           </div>
         </div>
 
@@ -342,15 +342,15 @@ function renderChestScreen(main, bSubj, bGroup) {
           <button class="action-btn green" style="margin-top:0; padding:9px 6px; font-size:13px; ${wholeCoins < 1 ? 'opacity:0.4;pointer-events:none;' : ''}" onclick="withdrawChestSavings()">
             Vybrat celé (+${wholeCoins} ${coinSvg})
           </button>
-          <button class="action-btn" style="margin-top:0; padding:9px 6px; font-size:13px; background:#0284c7; ${st.liveSavings < 25 ? 'opacity:0.4;pointer-events:none;' : ''}" onclick="convertChestSavingsToDiamond()">
+          <button class="action-btn" style="margin-top:0; padding:9px 6px; font-size:13px; background:#0284c7; color:#fff; ${st.liveSavings < 25 ? 'opacity:0.4;pointer-events:none;' : ''}" onclick="convertChestSavingsToDiamond()">
             25 úroku ➔ +1 💎
           </button>
         </div>
 
         ${(xpLeftMin > 0 || st.boosts.nextMinigame) ? `
-          <div style="margin-top:9px; padding-top:8px; border-top:1px dashed var(--col-card-border); font-size:12px; display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
-            ${xpLeftMin > 0 ? `<span style="color:var(--col-green); font-weight:bold;">⚡ Aktivní 2× XP: zbývá ${xpLeftMin} min</span>` : ''}
-            ${st.boosts.nextMinigame ? `<span style="color:var(--col-yellow); font-weight:bold;">🎟️ Příští minihra: ${st.boosts.nextMinigame === 'SNAKE' ? '🐍 Had' : '🃏 Pexeso'}</span>` : ''}
+          <div style="margin-top:9px; padding-top:8px; border-top:1px dashed #475569; font-size:12px; display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
+            ${xpLeftMin > 0 ? `<span style="color:#4ade80; font-weight:bold;">⚡ Aktivní 2× XP: zbývá ${xpLeftMin} min</span>` : ''}
+            ${st.boosts.nextMinigame ? `<span style="color:#facc15; font-weight:bold;">🎟️ Příští minihra: ${st.boosts.nextMinigame === 'SNAKE' ? '🐍 Had' : '🃏 Pexeso'}</span>` : ''}
           </div>
         ` : ''}
       </div>
