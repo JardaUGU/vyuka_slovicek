@@ -387,58 +387,58 @@ footer { height: 32px; background-color: var(--col-card); border-top: 1px solid 
 }
 
 /* =========================================================
-   BUBLINA MAZLÍČKA (HLASOVÁ POCHVALA)
+   BUBLINA MAZLÍČKA (2x VĚTŠÍ, NA STŘED DOLE)
    ========================================================= */
 .pet-speech-toast {
   position: fixed;
   bottom: 44px;
   left: 50%;
   transform: translateX(-50%);
-  width: calc(100% - 28px);
-  max-width: 390px;
+  width: calc(100% - 24px);
+  max-width: 480px;
   background: var(--col-card);
-  border: 2px solid var(--col-green);
-  border-radius: 16px;
-  padding: 10px 14px;
+  border: 3px solid var(--col-green);
+  border-radius: 20px;
+  padding: 16px 20px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  text-align: center;
+  gap: 6px;
   z-index: 9600;
   pointer-events: none;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
   animation: petToastPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-.pet-speech-toast {
   transition: opacity 0.45s ease, transform 0.45s ease;
 }
 .pet-speech-toast.fade-out {
   opacity: 0;
-  transform: translate(-50%, 10px);
+  transform: translate(-50%, 14px);
 }
 .pet-speech-avatar {
-  font-size: 38px;
   line-height: 1;
   flex-shrink: 0;
 }
 .pet-speech-name {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: bold;
   color: var(--col-active-tab);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.8px;
 }
 .pet-speech-main {
-  font-size: 17px;
+  font-size: 26px;
   font-weight: bold;
   color: var(--col-yellow);
-  line-height: 1.25;
-}
-.pet-speech-cz {
-  font-size: 12px;
-  color: var(--col-text-muted);
+  line-height: 1.2;
   margin-top: 2px;
 }
+.pet-speech-cz {
+  font-size: 16px;
+  color: var(--col-text-muted);
+  margin-top: 4px;
+}
 @keyframes petToastPop {
-  from { opacity: 0; transform: translate(-50%, 16px) scale(0.9); }
+  from { opacity: 0; transform: translate(-50%, 20px) scale(0.9); }
   to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
