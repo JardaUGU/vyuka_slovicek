@@ -3,12 +3,12 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
 ======================================
 
 1. AUDIO A TTS (audio_tts.js):
-   - Funkce speakWord() MUSÍ vždy odřezávat jména postav před dvojtečkou (např. "Lucy:") a mazat emotikony (jinak čte "Girl").
-   - Před spuštěním nového čtení musí speakWord() vždy vyčistit předchozí speakTimeoutId (clearTimeout), aby opožděný timeout předchozího slova nezrušil čtení nového slova (např. při rychlé střelbě na terč).
-   - TTS podporuje EN (en-GB), DE (de-DE), RU (ru-RU, odstraňuje kombinovaný přízvuk \u0301), ES (es-ES), HE (he-IL) a CS (cs-CZ).
-   - TTS NESMÍ číst české kontrolní otázky v příbězích (mají options, ale chybí v nich "___") a nikdy nečte v předmětu Matematika (mazlíček při povzbuzování v Matematice používá klíč "PetCZ", nikoliv "Matematika").
+   - Funkce speakWord(text, subjectName, opts) MUSÍ vždy odřezávat jména postav před dvojtečkou (např. "Lucy:") a mazat emotikony (jinak čte "Girl").
+   - Před spuštěním nového čtení musí speakWord() vždy vyčistit předchozí speakTimeoutId (clearTimeout) a uvnitř setTimeout ho nulovat na null; pokud speechSynthesis právě nemluví, spouští se řeč synchronně kvůli iOS.
+   - TTS podporuje EN (en-GB), DE (de-DE), RU (ru-RU, odstraňuje kombinovaný přízvuk \u0301), ES (es-ES), HE (he-IL) a CS (cs-CZ). Na PC preferuje přirozenější hlasy (Natural, Online, Google, Vlasta).
+   - TTS NESMÍ číst české kontrolní otázky v příbězích (mají options, ale chybí v nich "___") a nikdy nečte v předmětu Matematika (mazlíček při povzbuzování v Matematice používá klíč "PetCZ").
    - TTS NESMÍ číst obsah kulatých závorek (např. v němčině "Sie (ona)").
-   - Hlasové povzbuzení mazlíčka v lekci (speakPetVoiceSafely) nesmí přerušit právě čtené slovíčko ze cvičení; počká, až bude speechSynthesis volná.
+   - Hlas mazlíčka je odlišen od lekce přes opts ({ pitch, rate, isPet: true }) a krátkou WebAudio znělkou playPetSound(petType). Při lekci speakPetVoiceSafely() počká, až dohraje slovo ze cvičení.
 
 2. HERNÍ LOGIKA (game_*.js):
    - "Řada na čas" (SEQ) NESMÍ používat FIFO! Tlačítka se míchají jen jednou na začátku (s mezerami v pořadí), po kliknutí se doplní nové slovo přímo do uvolněného slotu a na konci sloty mizí.
@@ -27,13 +27,13 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
 4. EKONOMIKA, TRUHLA, MAZLÍČCI, SÉRIE A NAVIGACE (main.js, economy_xp.js, streak.js, chest.js, pet.js, game_core.js, ui_modals.js):
    - Zlaťáky se v HTML vykreslují přes jednotné inline SVG coinIcon() (nikoliv emoji 🪙, které na iPhone vypadá jako měsíc); v textových alert() hláškách se píše slovně "mincí/minci".
    - Truhla (chest.js): Diamant (💎 = 25 mincí) a poklady (50–250 mincí) i nepoužité boosty jsou 100 % vratné bez poplatku. Poklady v Truhle generují průběžný spořící úrok 5 % za 24 hod (max 14 dní na jeden výběr), zobrazovaný živě na 3 desetinná místa; při >= 1 lze vybrat celé mince a při >= 25 lze úrok proměnit přímo na 💎 Diamant. Praktické boosty: ⚡ Lektvar 2× XP (30 min), 🐍 Vstupenka: Vždy Had, 🃏 Vstupenka: Vždy Pexeso, 🍖 Královská hostina.
-   - Domácí mazlíčci (pet.js): Max 6 zvířat libovolné kombinace (Myška 20, Mořský koník 35 se vlastním SVG, Kočka 50, Papoušek 70, Pes 90, Tygr 150, Slon 250). Pravidla krmení jsou uváděna lidsky ("Stačí 1 porce na X dní", "Potřebuje 2 porce každý den"). Zvíře lze vrátit za 50 % ceny. Po splnění denního limitu dostává žák +1 porci krmiva zdarma (max 1× denně). Sytá zvířata dávají XP bonus (součet do stropu +50 % XP) a každých 5 dobrých odpovědí se objeví bublina na 6,5 s (cizojazyčně + český překlad + hlas). V Pokojíčku mluví česky podle stavu jídla a studia.
+   - Domácí mazlíčci (pet.js): Max 6 zvířat libovolné kombinace (Myška 20, Mořský koník 35 s vlastním SVG přes renderPetIcon, Kočka 50, Papoušek 70, Pes 90, Tygr 150, Slon 250). Pravidla krmení jsou uváděna lidsky ("Stačí 1 porce na X dní", "Potřebuje 2 porce každý den"). Zvíře lze vrátit za 50 % ceny. Po splnění denního limitu dostává žák +1 porci krmiva zdarma (max 1× denně). Sytá zvířata dávají XP bonus (součet do stropu +50 % XP). Bublina při lekci drží 6,5 s (cizojazyčně + český překlad + vyšší/nižší hlas podle druhu); v Pokojíčku mluví zvíře česky podle stavu krmiva a studia.
    - Zmrazení série (Streak Freeze) se reálně odečítá z inventáře za každý vynechaný den (streak.js i kod.gs). Datum se vždy normalizuje do YYYY-MM-DD.
-   - Tlačítko Zpět (goBack) zastavuje časovače SEQ, Arcade, Snake, Pexeso, Target i live timer Truhly (`stopChestLiveTimer`). Z AVATAR_SHOP, CHEST a PETS vrací na SHOP; z ADVENT vrací na SELECT_SUBJECT.
+   - Tlačítko Zpět (goBack) zastavuje časovače SEQ, Arcade, Snake, Pexeso, Target i live timer Truhly (stopChestLiveTimer). Z AVATAR_SHOP, CHEST a PETS vrací na SHOP; z ADVENT vrací na SELECT_SUBJECT.
    - Přepínání obrazovek a zavírání modalu skryje systémovou klávesnici na Androidu (hideSystemKeyboard).
    - SELECT_USER se vždy vykresluje ve výchozím skinu (default).
    - Přihlášení i nastavení PINu používají vnořený HTML modal (openPinModal) s přepínačem 👁️ a prioritou cloud PINu (u.pin !== undefined).
-   - Vázání předmětu/cesty na studenta (`isItemAllowedForGrade` v main.js): kontroluje `it.allowedUsers` a `appData.subjectBindings` ještě před třídou a režimem Dospělý (třída >= 90).
+   - Vázání předmětu/cesty na studenta (isItemAllowedForGrade v main.js): kontroluje it.allowedUsers a appData.subjectBindings ještě před třídou a režimem Dospělý (třída >= 90).
 
 5. ZOBRAZENÍ A OBRAZOVKY (ui_menus.js, ui_games.js, advent.js):
 5.1. Globální rozložení (Header a Footer)
@@ -43,7 +43,7 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
 5.2. Výběr uživatele (SELECT_USER)
    - Profily jsou seřazeny sestupně podle týdenních XP (při shodě podle celkových XP).
    - Stupně vítězů: 1. místo (🥇) nahoře uprostřed, 2. a 3. místo (🥈, 🥉) pod ním vedle sebe, oddělovač a ostatní soutěžící v mřížce 2 sloupců.
-   - Každá dlaždice jasně rozlišuje Týdenní XP a Úroveň + Celkové XP (s postupovým barem), zobrazuje sérii (📅), SVG panáčka, SVG mince, případně diamanty a mazlíčky. Pod profily je Týdenní rodinná liga.
+   - Každá dlaždice jasně rozlišuje Týdenní XP a Úroveň + Celkové XP (s postupovým barem), zobrazuje sérii (📅), SVG panáčka, SVG mince, případně diamanty a mazlíčky (renderPetIcon). Pod profily je Týdenní rodinná liga.
 
 5.3. Výběr předmětu (SELECT_SUBJECT) & Advent (advent.js)
    - Žák vidí jen předměty své třídy (plus veřejné kampaně a na něj vázané cesty); dospělý (>= 90) vidí vše kromě cizích vázaných cest.
@@ -60,16 +60,16 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
 
 6. ARCHITEKTURA SOUBORŮ A SYNCHRONIZACE:
    - main.js, ui_modals.js, economy_xp.js, streak.js, avatar.js, advent.js, chest.js, pet.js, api_sync.js, audio_tts.js, game_core.js, game_modes.js, game_math.js, game_snake.js, game_arcade.js, game_pexeso.js, game_target.js, game_campaign.js, game_story.js, ui_menus.js, ui_games.js (poslední dva načítané na konci index.html).
-   - api_sync.js: při `json.status === "error"` nepřepisuje cache; obousměrně dosynchronizuje vyšší lokální XP přes `sync_xp`; synchronizuje čas, sérii, PIN, avatara, advent, truhlu a mazlíčky.
-   - game_core.js: `addReward()` násobí XP bonusem série × lektvaru 2× XP × sytých mazlíčků, spouští `onPetGoodAnswer()` a posílá `totalXp` / `weeklyXp` s `keepalive: true`.
+   - api_sync.js: při json.status === "error" nepřepisuje cache; obousměrně dosynchronizuje vyšší lokální XP přes sync_xp; synchronizuje čas, sérii, PIN, avatara, advent, truhlu a mazlíčky.
+   - game_core.js: addReward() násobí XP bonusem série × lektvaru 2× XP × sytých mazlíčků, spouští onPetGoodAnswer() a posílá totalXp / weeklyXp s keepalive: true.
 
 7. CHYTRÝ TRÉNINK A KAMPAŇ (game_campaign.js):
    - Krátké výrazy do 3 slov (např. "der Hund", "a cat") procházejí postupně: Pasivně (QUIZ_IN, vlna 1) -> Aktivně (QUIZ_OUT, vlna 2) -> Skládání (SCRAMBLE, vlna 3).
-   - Funkce `buildSmartQuizOptions()` přísně odděluje věty od slov: k větě losuje jen podobné věty (podle společných slov a délky), ke slovu preferuje položky ze stejného `Tema` a shodného typu členu.
-   - Kampaň (`startCampaign`): +30 % delší lekce (až 10 staršího opakování, 11 slov z aktuální lekce, 8 kvízů, celkový strop fronty 55 úloh). Při dokončení respektuje vstupenku z Truhly (`consumeCampaignMinigamePass`: Vždy Had / Vždy Pexeso).
+   - Funkce buildSmartQuizOptions() přísně odděluje věty od slov: k větě losuje jen podobné věty (podle společných slov a délky), ke slovu preferuje položky ze stejného Tema a shodného typu členu.
+   - Kampaň (startCampaign): +30 % delší lekce (až 10 staršího opakování, 11 slov z aktuální lekce, 8 kvízů, celkový strop fronty 55 úloh). Při dokončení respektuje vstupenku z Truhly (consumeCampaignMinigamePass: Vždy Had / Vždy Pexeso).
 
 8. STRUKTURA DAT V GOOGLE SHEETS (kod.gs):
-   - doPost používá `LockService.tryLock(25000)`.
+   - doPost používá LockService.tryLock(25000).
    - List "Uzivatele": Jmeno | Trida | DenniCilMinut | Streak | StreakLastDate | Zlataky | Item_Zmrazeni | Item_Krmivo | Start_... | dynamické sloupce přes ensureColumn (PIN, Skiny, AktivniSkin, MaxSnake, StreakFreezeDates, XP, WeeklyXP, WeeklyStart, AvatarItemy, AvatarVybava, Advent, AdventLastDate, VazaneCesty, Chest, ChestSavings, ChestLastTs, ChestBoosts, Pets, PetFreeFoodDate).
-   - Desetinná čísla i datumy se zapisují s apostrofem `'`, aby je české Google Sheets neměnily na datum.
-   - Listy předmětů čteny přes `getDisplayValues()`; volitelné vázání listu v buňce `I1` (`Student: Jmeno`) nebo přes `VazaneCesty` v `Uzivatele`.
+   - Desetinná čísla i datumy se zapisují s apostrofem ', aby je české Google Sheets neměnily na datum.
+   - Listy předmětů čteny přes getDisplayValues(); volitelné vázání listu v buňce I1 (Student: Jmeno) nebo přes VazaneCesty v Uzivatele.
