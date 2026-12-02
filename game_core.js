@@ -66,6 +66,7 @@ function goBack() {
   if (typeof stopSnakeLoop === "function") stopSnakeLoop();
   if (typeof cashOutSnakeLessonHearts === "function") cashOutSnakeLessonHearts();
   if (typeof stopPexesoTimeout === "function") stopPexesoTimeout();
+  if (typeof flushPendingMasteryToGoogle === "function") flushPendingMasteryToGoogle();
   if (typeof sendTimeHeartbeatToGoogle === "function") sendTimeHeartbeatToGoogle();
   if (typeof stopTargetTimer === "function") stopTargetTimer();
 

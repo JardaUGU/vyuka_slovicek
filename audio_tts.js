@@ -1,23 +1,53 @@
 /**
  * MODUL PRO ZVUKOVÉ EFEKTY A SYNTÉZU ŘEČI (TTS)
+ * Podpora přirozenějších hlasů na PC, iOS odemčení i roztomilých hlasů mazlíčků
  */
 
 let isAutoTTS = localStorage.getItem("auto_tts") !== "false";
 let cachedVoices = [];
 let speakTimeoutId = null;
+let isSpeechUnlockedForiOS = false;
 
 window._activeUtterance = null;
 
+const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 function updateVoices() {
   if ('speechSynthesis' in window) {
-    const v = window.speechSynthesis.getVoices();
-    if (v && v.length > 0) cachedVoices = v;
+    try {
+      const v = window.speechSynthesis.getVoices();
+      if (v && v.length > 0) cachedVoices = v;
+    } catch (e) {}
   }
 }
 if ('speechSynthesis' in window) {
   updateVoices();
   window.speechSynthesis.onvoiceschanged = updateVoices;
 }
+
+function unlockSpeechForiOS(e) {
+  if (isSpeechUnlockedForiOS || !('speechSynthesis' in window)) return;
+  if (e && e.target && e.target.closest && e.target.closest('.audio-btn')) return;
+  try {
+    const synth = window.speechSynthesis;
+    if (synth.paused) synth.resume();
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    u.rate = 10;
+    synth.speak(u);
+    isSpeechUnlockedForiOS = true;
+  } catch (err) {}
+}
+window.addEventListener('click', unlockSpeechForiOS, true);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && 'speechSynthesis' in window) {
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    } catch (e) {}
+  }
+});
 
 function toggleAutoTTS() {
   isAutoTTS = !isAutoTTS;
@@ -44,7 +74,30 @@ function getTargetLang(subjectName) {
   return 'cs-CZ';
 }
 
-function speakWord(text, subjectName) {
+function _prepareTextForTTS(text, targetLang) {
+  let toSpeak = String(text).trim();
+  toSpeak = toSpeak.replace(/^[^:]{1,30}:\s*/, '');
+  toSpeak = toSpeak.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+  toSpeak = toSpeak.replace(/\s*\([^)]*\)/g, '');
+  toSpeak = toSpeak.replace(/\u0301/g, '');
+
+  toSpeak = toSpeak.replace(/\bNo\b/g, 'no').replace(/\bOh no\b/gi, 'oh nou');
+
+  const regexLadonaj = /\u05DC[\u0591-\u05C7]*\u05D9[\u0591-\u05C7]*\u05D4[\u0591-\u05C7]*\u05D5[\u0591-\u05C7]*\u05D4/g;
+  const regexAdonaj = /\u05D9[\u0591-\u05C7]*\u05D4[\u0591-\u05C7]*\u05D5[\u0591-\u05C7]*\u05D4/g;
+  toSpeak = toSpeak.replace(regexLadonaj, 'לַאדֹנָי').replace(regexAdonaj, 'אֲדֹנָי');
+  toSpeak = toSpeak.replace(/([\u05B7\u05B8])\u05D9\u05D5(?=\s|$)/g, '$1\u05D5');
+  toSpeak = toSpeak.replace(/l'?(jahve|jahveh|yahweh|yahwe|jehova|jhvh|yhwh|jhwh|jvhv)/gi, "Ladonaj");
+  toSpeak = toSpeak.replace(/(jahve|jahveh|yahweh|yahwe|jehova|jhvh|yhwh|jhwh|jvhv)/gi, "Adonaj");
+
+  if (/read\s*-\s*read\s*-\s*read/i.test(toSpeak)) toSpeak = "read, red, red";
+  else toSpeak = toSpeak.replace(/\//g, targetLang.startsWith('en') ? ' or ' : ', ').replace(/\s*-\s*/g, ', ');
+  if (/^\s*I\s*[.!?]?\s*$/i.test(toSpeak)) toSpeak = "eye";
+
+  return toSpeak.trim();
+}
+
+function speakWord(text, subjectName, opts = {}) {
   if (!('speechSynthesis' in window) || !text) return;
   if (subjectName === "Matematika") return;
 
@@ -53,91 +106,106 @@ function speakWord(text, subjectName) {
     speakTimeoutId = null;
   }
 
-  try {
-    window.speechSynthesis.cancel();
-    if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
-    }
-  } catch (e) {}
+  const targetLang = getTargetLang(subjectName);
+  const toSpeak = _prepareTextForTTS(text, targetLang);
+  if (!toSpeak) return;
 
-  speakTimeoutId = setTimeout(() => {
-    let toSpeak = String(text).trim();
+  const rate = (opts && opts.rate) ? Number(opts.rate) : 0.88;
+  const pitch = (opts && opts.pitch) ? Number(opts.pitch) : 1.0;
+  const isPet = !!(opts && opts.isPet);
 
-    toSpeak = toSpeak.replace(/^[^:]{1,30}:\s*/, '');
-    toSpeak = toSpeak.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
-    toSpeak = toSpeak.replace(/\s*\([^)]*\)/g, '');
-    toSpeak = toSpeak.replace(/\u0301/g, ''); // Očištění přízvukové čárky u ruštiny
+  const synth = window.speechSynthesis;
 
-    toSpeak = toSpeak.replace(/\bNo\b/g, 'no').replace(/\bOh no\b/gi, 'oh nou');
+  const runSpeak = () => {
+    try {
+      if (synth.paused) synth.resume();
 
-    const regexLadonaj = /\u05DC[\u0591-\u05C7]*\u05D9[\u0591-\u05C7]*\u05D4[\u0591-\u05C7]*\u05D5[\u0591-\u05C7]*\u05D4/g;
-    const regexAdonaj = /\u05D9[\u0591-\u05C7]*\u05D4[\u0591-\u05C7]*\u05D5[\u0591-\u05C7]*\u05D4/g;
-    toSpeak = toSpeak.replace(regexLadonaj, 'לַאדֹנָי').replace(regexAdonaj, 'אֲדֹנָי');
-    toSpeak = toSpeak.replace(/([\u05B7\u05B8])\u05D9\u05D5(?=\s|$)/g, '$1\u05D5');
-    toSpeak = toSpeak.replace(/l'?(jahve|jahveh|yahweh|yahwe|jehova|jhvh|yhwh|jhwh|jvhv)/gi, "Ladonaj");
-    toSpeak = toSpeak.replace(/(jahve|jahveh|yahweh|yahwe|jehova|jhvh|yhwh|jhwh|jvhv)/gi, "Adonaj");
+      const u = new SpeechSynthesisUtterance(toSpeak);
+      window._activeUtterance = u;
+      u.lang = targetLang;
+      u.rate = rate;
+      u.pitch = pitch;
+      u.volume = 1.0;
 
-    const targetLang = getTargetLang(subjectName);
-    if (/read\s*-\s*read\s*-\s*read/i.test(toSpeak)) toSpeak = "read, red, red";
-    else toSpeak = toSpeak.replace(/\//g, targetLang.startsWith('en') ? ' or ' : ', ').replace(/\s*-\s*/g, ', ');
-    if (/^\s*I\s*[.!?]?\s*$/i.test(toSpeak)) toSpeak = "eye";
+      if (!isIOSDevice) {
+        if (cachedVoices.length === 0) updateVoices();
+        const voices = cachedVoices.length ? cachedVoices : synth.getVoices();
+        if (voices && voices.length > 0) {
+          const langPrefix = targetLang.split('-')[0];
+          const isTarget = v => (v.lang || '').toLowerCase().replace('_', '-') === targetLang.toLowerCase() || (v.lang || '').toLowerCase().replace('_', '-').startsWith(langPrefix);
 
-    if (!toSpeak) return;
-
-    const u = new SpeechSynthesisUtterance(toSpeak);
-    window._activeUtterance = u;
-
-    const langPrefix = targetLang.split('-')[0];
-    u.lang = targetLang;
-    u.rate = 0.88;
-    u.volume = 1.0;
-
-    if (cachedVoices.length === 0) updateVoices();
-    let voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
-
-    const playVoice = () => {
-      if (voices && voices.length > 0) {
-        const isTarget = v => (v.lang || '').toLowerCase().replace('_', '-') === targetLang.toLowerCase() || (v.lang || '').toLowerCase().replace('_', '-').startsWith(langPrefix);
-        let match = voices.find(v => isTarget(v) && /(enhanced|premium|natural|pro)/i.test(v.name));
-        if (!match) {
-          let bestNames = [];
-          if (targetLang === 'en-GB') bestNames = ['daniel', 'oliver', 'serena', 'stephanie', 'arthur', 'martha', 'kate'];
-          else if (targetLang === 'de-DE') bestNames = ['anna', 'petra', 'markus', 'yannick', 'helena', 'martin'];
-          else if (targetLang === 'ru-RU') bestNames = ['milena', 'yuri', 'katya', 'irina', 'pavel'];
-          else if (targetLang === 'cs-CZ') bestNames = ['iveta', 'zuzana'];
-          else if (targetLang === 'es-ES') bestNames = ['jorge', 'monica', 'carmen', 'diego'];
-          else if (targetLang === 'he-IL') bestNames = ['carmit'];
-          else if (targetLang === 'en-US') bestNames = ['samantha', 'alex', 'karen', 'ava', 'tom'];
-          for (let name of bestNames) {
-            match = voices.find(v => isTarget(v) && v.name.toLowerCase().includes(name));
-            if (match) break;
+          // Upřednostníme přirozené / online / Google hlasy (zvláště pro mazlíčky méně strojové)
+          let match = null;
+          if (isPet && pitch >= 1.0) {
+            match = voices.find(v => isTarget(v) && /(vlasta|zuzana|iveta|google|natural|online|female|libby|sonia|katja|svetlana|milena|katya)/i.test(v.name));
+          }
+          if (!match) {
+            match = voices.find(v => isTarget(v) && /(enhanced|premium|natural|online|google|pro)/i.test(v.name));
+          }
+          if (!match) {
+            let bestNames = [];
+            if (targetLang === 'en-GB') bestNames = ['sonia', 'libby', 'serena', 'daniel', 'oliver', 'stephanie', 'kate'];
+            else if (targetLang === 'de-DE') bestNames = ['katja', 'amala', 'anna', 'petra', 'helena', 'markus'];
+            else if (targetLang === 'ru-RU') bestNames = ['svetlana', 'milena', 'katya', 'irina', 'yuri', 'pavel'];
+            else if (targetLang === 'cs-CZ') bestNames = ['vlasta', 'iveta', 'zuzana'];
+            else if (targetLang === 'es-ES') bestNames = ['elvira', 'monica', 'carmen', 'jorge'];
+            else if (targetLang === 'he-IL') bestNames = ['hila', 'carmit'];
+            else if (targetLang === 'en-US') bestNames = ['aria', 'jenny', 'samantha', 'ava', 'alex'];
+            for (let name of bestNames) {
+              match = voices.find(v => isTarget(v) && v.name.toLowerCase().includes(name));
+              if (match) break;
+            }
+          }
+          if (!match) match = voices.find(v => isTarget(v) && !/compact|siri/i.test(v.name));
+          if (!match) match = voices.find(isTarget);
+          if (match) {
+            u.voice = match;
+            u.lang = match.lang;
           }
         }
-        if (!match) match = voices.find(v => isTarget(v) && /siri/i.test(v.name));
-        if (!match) match = voices.find(v => isTarget(v) && !/compact/i.test(v.name));
-        if (!match) match = voices.find(isTarget);
-        if (match) {
-          u.voice = match;
-          u.lang = match.lang;
-        }
       }
-      u.onend = () => { window._activeUtterance = null; };
-      u.onerror = () => { window._activeUtterance = null; };
-      window.speechSynthesis.speak(u);
-    };
 
-    if ((!voices || voices.length === 0) && 'speechSynthesis' in window) {
-      setTimeout(() => {
-        updateVoices();
-        voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
-        playVoice();
-      }, 50);
-    } else {
-      playVoice();
+      u.onend = () => { window._activeUtterance = null; };
+      u.onerror = () => {
+        if (u.voice) {
+          try {
+            const fallbackU = new SpeechSynthesisUtterance(toSpeak);
+            fallbackU.lang = targetLang;
+            fallbackU.rate = rate;
+            fallbackU.pitch = pitch;
+            fallbackU.volume = 1.0;
+            window._activeUtterance = fallbackU;
+            fallbackU.onend = () => { window._activeUtterance = null; };
+            fallbackU.onerror = () => { window._activeUtterance = null; };
+            synth.speak(fallbackU);
+            return;
+          } catch (e2) {}
+        }
+        window._activeUtterance = null;
+      };
+
+      isSpeechUnlockedForiOS = true;
+      synth.speak(u);
+    } catch (err) {
+      window._activeUtterance = null;
     }
-  }, 40);
+  };
+
+  const isBusy = synth.speaking || synth.pending;
+  if (isBusy) {
+    try { synth.cancel(); } catch (e) {}
+    speakTimeoutId = setTimeout(() => {
+      speakTimeoutId = null;
+      runSpeak();
+    }, 50);
+  } else {
+    runSpeak();
+  }
 }
 
+// =========================================================================
+// WEB AUDIO API CINKÁNÍ A ZNĚLKY MAZLÍČKŮ
+// =========================================================================
 let audioCtx = null;
 let isAudioUnlocked = false;
 
@@ -193,6 +261,22 @@ function playTone(freq, type, duration) {
       startOscillator();
     }
   } catch (e) {}
+}
+
+function playPetSound(petType) {
+  if (petType === 'mouse' || petType === 'seahorse') {
+    playTone(980, 'sine', 0.06);
+    setTimeout(() => playTone(1320, 'sine', 0.08), 65);
+  } else if (petType === 'cat' || petType === 'parrot') {
+    playTone(740, 'triangle', 0.07);
+    setTimeout(() => playTone(1046, 'triangle', 0.09), 75);
+  } else if (petType === 'dog') {
+    playTone(520, 'sine', 0.07);
+    setTimeout(() => playTone(680, 'sine', 0.08), 75);
+  } else {
+    playTone(300, 'triangle', 0.08);
+    setTimeout(() => playTone(390, 'triangle', 0.10), 85);
+  }
 }
 
 function sndOk(showStar = true) {

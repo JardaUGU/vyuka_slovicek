@@ -87,7 +87,6 @@ function generateMathDistractors(correctStr, fallbackPool) {
   return Array.from(distractors).slice(0, 3);
 }
 
-// Chytrý výběr falešných možností (Věta ↔ podobné věty, Slovo ↔ stejné Tema / slovní druh)
 function buildSmartQuizOptions(task, allSubjectItems, currentGroupItems, isOut) {
   const correctAns = isOut ? task.data.question : cleanCzechTranslation(task.data.answer);
 
@@ -200,7 +199,6 @@ function assignHardScrambles(queue) {
   });
   if (eligible.length === 0) return;
 
-  // Většina skládání je Těžká (~70 %, vždy nadpoloviční většina)
   const hardCount = eligible.length === 1
     ? 1
     : Math.max(Math.floor(eligible.length / 2) + 1, Math.ceil(eligible.length * 0.7));
@@ -458,7 +456,6 @@ function startCampaign() {
 
   let qRevision = []; let qNewPassive = []; let qNewActive = []; let qGrammar = []; let qSentences = [];
 
-  // 1. Opakování starších lekcí (+30 %: až 10 položek)
   let unmasteredOlderTasks = [];
   for (let lName of olderLessonNames) {
     if (unmasteredOlderTasks.length >= 10) break;
@@ -507,7 +504,6 @@ function startCampaign() {
     });
   }
 
-  // 2. Aktuální lekce (+30 %: až 11 slovíček + 8 kvízů)
   let unmasteredVItems = currentVItems.filter(it =>
     getSavedMastery(it.question, 'DIR_IN') < 2 || getSavedMastery(it.question, 'DIR_OUT') < 2
   );
@@ -616,7 +612,9 @@ function clickCmpQuizOpt(optOrIdx) {
 
     if (task.type === 'QUIZ_OUT' || task.type === 'QUIZ_IN' || task.type === 'KVIZ') {
       const dir = (task.type === 'QUIZ_OUT' || task.type === 'KVIZ') ? 'DIR_OUT' : 'DIR_IN';
-      saveWordMasteryToGoogle(task.data.question, 0, dir);
+      const curM = getSavedMastery(task.data.question, dir);
+      const newM = Math.max(0, curM - 1); // Sníží jen o 1 ★, neshodí zvládnuté slovo z 2 ★ na 0 ★
+      saveWordMasteryToGoogle(task.data.question, newM, dir);
       cmpSessionAdvanced.delete(`${task.data.question}:::${dir}`);
     }
   }
@@ -701,6 +699,7 @@ function nextCmpTask() {
     speakWord(cmpQueue[cmpIdx].data.question, selectedSubject);
   }
 }
+
 function launchCampaignMinigame() {
   let allVItems = getVocabItems();
   let singleWords = allVItems.filter(it => it.question.split(' ').length <= 2 && !it.question.includes('.'));
@@ -727,7 +726,6 @@ function launchCampaignMinigame() {
 
   const cashOutNow = () => { if (heartsFromLesson > 0) addCoins(currentUser.name, heartsFromLesson); };
 
-  // Kontrola aktivní vstupenky z Truhly (Vždy Had / Vždy Pexeso)
   const forcedPass = (typeof consumeCampaignMinigamePass === "function" && currentUser)
     ? consumeCampaignMinigamePass(currentUser.name)
     : "";

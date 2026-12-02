@@ -1,5 +1,5 @@
 /**
- * MODUL PRO DOMÁCÍ MAZLÍČKY (Chov, více zvířat, lidské časy krmení, vrácení, hlasové bubliny)
+ * MODUL PRO DOMÁCÍ MAZLÍČKY (Chov, více zvířat, lidské časy krmení, vrácení, roztomilé hlasové bubliny)
  */
 
 const PET_MAX_COUNT = 6;
@@ -15,6 +15,7 @@ const PET_CATALOG = [
     xpBonusPct: 2,
     feedDays: 5,
     maxDays: 10,
+    voice: { pitch: 2.0, rate: 1.04 },
     ruleText: 'Stačí 1 porce na 5 dní.',
     desc: 'Nenáročná kamarádka pro začátek (+2 % XP).'
   },
@@ -26,6 +27,7 @@ const PET_CATALOG = [
     xpBonusPct: 3,
     feedDays: 4,
     maxDays: 8,
+    voice: { pitch: 1.95, rate: 1.02 },
     ruleText: 'Stačí 1 porce na 4 dny.',
     desc: 'Kouzelný mořský kamarád (+3 % XP).'
   },
@@ -37,6 +39,7 @@ const PET_CATALOG = [
     xpBonusPct: 5,
     feedDays: 3,
     maxDays: 6,
+    voice: { pitch: 1.85, rate: 1.0 },
     ruleText: 'Stačí 1 porce na 3 dny.',
     desc: 'Ráda přede při dobrých odpovědích (+5 % XP).'
   },
@@ -48,6 +51,7 @@ const PET_CATALOG = [
     xpBonusPct: 8,
     feedDays: 2,
     maxDays: 4,
+    voice: { pitch: 1.92, rate: 1.04 },
     ruleText: 'Stačí 1 porce na 2 dny.',
     desc: 'Učenlivý mluvka, co miluje slovíčka (+8 % XP).'
   },
@@ -59,6 +63,7 @@ const PET_CATALOG = [
     xpBonusPct: 10,
     feedDays: 2,
     maxDays: 4,
+    voice: { pitch: 1.72, rate: 1.0 },
     ruleText: 'Stačí 1 porce na 2 dny.',
     desc: 'Věrný parťák k učení (+10 % XP).'
   },
@@ -70,6 +75,7 @@ const PET_CATALOG = [
     xpBonusPct: 15,
     feedDays: 1,
     maxDays: 2,
+    voice: { pitch: 1.55, rate: 0.96 },
     ruleText: 'Potřebuje 1 porci každý den.',
     desc: 'Silný šampion s velkou chutí (+15 % XP).'
   },
@@ -81,6 +87,7 @@ const PET_CATALOG = [
     xpBonusPct: 25,
     feedDays: 0.5,
     maxDays: 1.5,
+    voice: { pitch: 1.45, rate: 0.92 },
     ruleText: 'Potřebuje 2 porce každý den.',
     desc: 'Královský jedlík s největším bonusem (+25 % XP).'
   }
@@ -89,11 +96,13 @@ const PET_CATALOG = [
 function renderPetIcon(type, size = 30) {
   if (type === 'seahorse') {
     return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="display:inline-block;vertical-align:middle;flex-shrink:0;" aria-label="Mořský koník">` +
-      `<path d="M24 22 C16 20, 14 30, 22 33 C17 37, 19 45, 25 46" fill="#06b6d4" stroke="#0e7490" stroke-width="2"/>` +
-      `<path d="M36 10 C44 10, 48 18, 43 24 C39 29, 43 37, 39 45 C36 52, 26 56, 22 51 C19 47, 25 44, 28 47 C30 49, 32 46, 31 43 C27 38, 25 31, 29 24 C25 23, 18 22, 17 19 C17 16, 25 16, 29 16 C30 12, 33 10, 36 10 Z" fill="#22d3ee" stroke="#0891b2" stroke-width="2.2" stroke-linejoin="round"/>` +
-      `<path d="M33 9 L36 4 L39 10 M38 11 L43 7 L43 13" fill="none" stroke="#facc15" stroke-width="2.2" stroke-linecap="round"/>` +
-      `<circle cx="35" cy="17" r="2.3" fill="#0f172a"/><circle cx="35.7" cy="16.3" r="0.8" fill="#fff"/>` +
-      `<path d="M30 28 Q35 30 33 34 M30 35 Q35 37 33 40" fill="none" stroke="#a5f3fc" stroke-width="1.8" stroke-linecap="round"/>` +
+      `<path d="M26 25 C17 22, 14 33, 21 37 C23 38, 26 36, 27 35 Z" fill="#fde047" stroke="#c2410c" stroke-width="1.8" stroke-linejoin="round"/>` +
+      `<path d="M27 14 L25 8 L30 12 L33 6 L36 11" fill="#fde047" stroke="#c2410c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>` +
+      `<path d="M31 12 C36 10, 40 13, 41 17 L49 17.5 C51.5 18, 51.5 21.5, 49 22 L40 22 C43 27, 43 35, 37 42 C34 45, 34 50, 38 51 C41 51.5, 42 48.5, 40 47 C38.5 46, 40 43.5, 42 44.5 C46.5 46.5, 46 55, 38 56 C30 57, 25 51, 27 42 C28.5 36, 24 33, 24 26 C24 19, 26.5 14, 31 12 Z" fill="#fb923c" stroke="#c2410c" stroke-width="2" stroke-linejoin="round"/>` +
+      `<path d="M38 25 C40 29, 40 34, 36 39" fill="none" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>` +
+      `<circle cx="36" cy="17" r="2.8" fill="#0f172a"/><circle cx="37" cy="16" r="1" fill="#fff"/>` +
+      `<ellipse cx="38" cy="20.5" rx="2.2" ry="1.3" fill="#fb7185" opacity="0.7"/>` +
+      `<circle cx="54" cy="13" r="2.2" fill="#7dd3fc" opacity="0.85"/><circle cx="57" cy="7.5" r="1.4" fill="#bae6fd" opacity="0.85"/>` +
       `</svg>`;
   }
   const spec = PET_CATALOG.find(c => c.type === type);
@@ -456,14 +465,18 @@ function pickPhraseForSubject(subjName) {
   return { phrase: pool[Math.floor(Math.random() * pool.length)], langPrefix: prefix };
 }
 
-function speakPetVoiceSafely(text, subjName, immediate = false) {
+function speakPetVoiceSafely(text, subjName, immediate = false, petType = '') {
   if (petVoicePollTimer) { clearTimeout(petVoicePollTimer); petVoicePollTimer = null; }
   if (typeof isAutoTTS !== "undefined" && !isAutoTTS) return;
   if (typeof speakWord !== "function") return;
 
+  const spec = PET_CATALOG.find(c => c.type === petType);
+  const voiceOpts = spec && spec.voice ? { ...spec.voice, isPet: true } : { pitch: 1.9, rate: 1.0, isPet: true };
   const ttsSubj = (!subjName || subjName === "Matematika") ? "PetCZ" : subjName;
+
   if (immediate) {
-    speakWord(text, ttsSubj);
+    if (typeof playPetSound === "function") playPetSound(petType);
+    speakWord(text, ttsSubj, voiceOpts);
     return;
   }
 
@@ -473,7 +486,8 @@ function speakPetVoiceSafely(text, subjName, immediate = false) {
     const synth = window.speechSynthesis;
     const isBusy = synth && (synth.speaking || synth.pending);
     if (!isBusy) {
-      speakWord(text, ttsSubj);
+      if (typeof playPetSound === "function") playPetSound(petType);
+      speakWord(text, ttsSubj, voiceOpts);
       return;
     }
     if (attempts < 10) {
@@ -494,7 +508,7 @@ function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "", immedia
   el.id = "pet-speech-toast";
   el.className = "pet-speech-toast";
   el.innerHTML = `
-    <div class="pet-speech-avatar">${renderPetIcon(pet.type, 38)}</div>
+    <div class="pet-speech-avatar">${renderPetIcon(pet.type, 76)}</div>
     <div class="pet-speech-content">
       <div class="pet-speech-name">${pet.name}</div>
       <div class="pet-speech-main">${phraseObj.text}</div>
@@ -511,7 +525,7 @@ function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "", immedia
   }, 6500);
 
   if (allowVoice) {
-    speakPetVoiceSafely(phraseObj.text, subjName, immediateVoice);
+    speakPetVoiceSafely(phraseObj.text, subjName, immediateVoice, pet.type);
   }
 }
 
@@ -596,16 +610,16 @@ function renderPetsScreen(main, bSubj, bGroup) {
 
   main.innerHTML = `
     <div style="padding:4px;">
-      <div style="background:linear-gradient(135deg, #064e3b, #0f172a); border:2px solid var(--col-green); border-radius:12px; padding:12px; margin-bottom:12px;">
+      <div style="background:linear-gradient(135deg, #064e3b, #0f172a); border:2px solid var(--col-green); border-radius:12px; padding:12px; margin-bottom:12px; color:#f8fafc;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <h2 style="color:var(--col-yellow); font-size:19px;">🐾 Pokojíček mazlíčků (${list.length}/${PET_MAX_COUNT})</h2>
-          <span style="font-size:15px; font-weight:bold; color:var(--col-yellow);">${coins} ${coinSvg}</span>
+          <h2 style="color:#facc15; font-size:19px;">🐾 Pokojíček mazlíčků (${list.length}/${PET_MAX_COUNT})</h2>
+          <span style="font-size:15px; font-weight:bold; color:#facc15;">${coins} ${coinSvg}</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:13px;">
-          <span>🍖 Zásoba krmiva: <b style="color:var(--col-yellow);">${food} porcí</b></span>
-          <span>⚡ Aktivní bonus: <b style="color:var(--col-green);">+${xpInfo.bonusPct} % XP</b> (${xpInfo.fedCount}/${xpInfo.totalCount} sytých)</span>
+          <span>🍖 Zásoba krmiva: <b style="color:#facc15;">${food} porcí</b></span>
+          <span>⚡ Aktivní bonus: <b style="color:#4ade80;">+${xpInfo.bonusPct} % XP</b> (${xpInfo.fedCount}/${xpInfo.totalCount} sytých)</span>
         </div>
-        <div style="font-size:11px; color:var(--col-text-muted); margin-top:6px;">
+        <div style="font-size:11px; color:#cbd5e1; margin-top:6px;">
           💡 Každý den po splnění limitu (15 min) dostaneš <b>+1 porci krmiva zdarma</b>! Kliknutím na zvířátko ho pohladíš a promluví.
         </div>
         <div class="grid-2" style="margin-top:8px; gap:8px;">
@@ -632,7 +646,7 @@ function renderPetsScreen(main, bSubj, bGroup) {
               <div style="background:var(--col-card); border:1.5px solid ${status.isHungry ? 'var(--col-orange)' : 'var(--col-green)'}; border-radius:10px; padding:10px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
                   <div style="display:flex; align-items:center; gap:10px; cursor:pointer;" onclick="interactWithPet('${p.id}')">
-                    ${renderPetIcon(p.type, 36)}
+                    ${renderPetIcon(p.type, 40)}
                     <div>
                       <b style="font-size:16px; color:var(--col-yellow);">${p.name}</b> <span style="font-size:11px; color:var(--col-active-tab);">(${spec.name} · +${spec.xpBonusPct}% XP)</span>
                       <div style="font-size:12px; color:${status.isHungry ? 'var(--col-orange)' : 'var(--col-green)'}; font-weight:bold; margin-top:2px;">${status.label}</div>
@@ -656,7 +670,7 @@ function renderPetsScreen(main, bSubj, bGroup) {
         ${PET_CATALOG.map(spec => `
           <div style="background:var(--col-card); border:1px solid var(--col-card-border); border-radius:9px; padding:10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <div style="display:flex; align-items:center; gap:10px;">
-              ${renderPetIcon(spec.type, 30)}
+              ${renderPetIcon(spec.type, 34)}
               <div>
                 <b style="font-size:15px; color:var(--col-text);">${spec.name}</b> <span style="font-size:11px; color:var(--col-green); font-weight:bold;">+${spec.xpBonusPct} % XP</span>
                 <div style="font-size:12px; color:var(--col-yellow); font-weight:bold;">${spec.ruleText}</div>
