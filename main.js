@@ -183,6 +183,7 @@ setInterval(() => {
      if (todaySecondsStudied >= targetSec) {
         if (typeof updateUserStreak === "function") updateUserStreak(currentUser.name, currentUser.targetMinutes || 15);
         if (typeof grantDailyFreePetFood === "function") grantDailyFreePetFood(currentUser.name);
+        if (typeof grantDailyAdventCredit === "function") grantDailyAdventCredit(currentUser.name);
       } if (todaySecondsStudied >= targetSec && typeof updateUserStreak === "function") {
         updateUserStreak(currentUser.name, currentUser.targetMinutes || 15);
       }
