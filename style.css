@@ -447,3 +447,35 @@ footer { height: 32px; background-color: var(--col-card); border-top: 1px solid 
   border-color: var(--col-card-border);
   min-height: 68px;
 }
+
+/* =========================================================
+   30DENNÍ ČISTÁ VÝZVA (MILNÍKY)
+   ========================================================= */
+.chal-milestones-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.chal-ms {
+  background: var(--col-card-alt);
+  border: 1.5px solid var(--col-card-border);
+  border-radius: 9px;
+  padding: 6px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.chal-ms.claimed {
+  background: var(--col-success-bg);
+  border-color: var(--col-green);
+}
+.chal-ms.ready {
+  background: rgba(250, 204, 21, 0.16);
+  border-color: var(--col-yellow);
+  color: var(--col-yellow);
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+  animation: pulseAdvent 1.2s infinite alternate;
+}
