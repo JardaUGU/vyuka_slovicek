@@ -53,6 +53,12 @@ function toggleAutoTTS() {
   isAutoTTS = !isAutoTTS;
   localStorage.setItem("auto_tts", isAutoTTS);
   updateTTSBtnUI();
+  if (!isAutoTTS && 'speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  if (typeof currentScreen !== "undefined" && currentScreen === "PLAYING" && typeof selectedGame !== "undefined" && selectedGame === "CAMPAIGN" && typeof renderActiveGame === "function") {
+    renderActiveGame();
+  }
 }
 
 function updateTTSBtnUI() {
@@ -134,7 +140,6 @@ function speakWord(text, subjectName, opts = {}) {
           const langPrefix = targetLang.split('-')[0];
           const isTarget = v => (v.lang || '').toLowerCase().replace('_', '-') === targetLang.toLowerCase() || (v.lang || '').toLowerCase().replace('_', '-').startsWith(langPrefix);
 
-          // Upřednostníme přirozené / online / Google hlasy (zvláště pro mazlíčky méně strojové)
           let match = null;
           if (isPet && pitch >= 1.0) {
             match = voices.find(v => isTarget(v) && /(vlasta|zuzana|iveta|google|natural|online|female|libby|sonia|katja|svetlana|milena|katya)/i.test(v.name));
@@ -203,9 +208,6 @@ function speakWord(text, subjectName, opts = {}) {
   }
 }
 
-// =========================================================================
-// WEB AUDIO API CINKÁNÍ A ZNĚLKY MAZLÍČKŮ
-// =========================================================================
 let audioCtx = null;
 let isAudioUnlocked = false;
 
