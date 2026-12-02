@@ -215,17 +215,17 @@ function _renderSelectSubject(main, bSubj, bGroup) {
     const advCtx = getAdventContext();
     if (advCtx.isDecember || advCtx.isCountdown) {
       const advSt = getUserAdventState(currentUser.name);
-      const canOpen = typeof canClaimAdventWindow === "function" && canClaimAdventWindow(currentUser.name);
+      const availCount = typeof getAdventAvailableCount === "function" ? getAdventAvailableCount(currentUser.name) : 0;
+      const canOpen = availCount > 0;
       let advSub = "";
       if (!advCtx.isDecember) {
         const dLeft = Math.max(1, 31 - advCtx.day);
         advSub = `Začíná 1. 12. (za ${dLeft} ${dLeft === 1 ? 'den' : (dLeft < 5 ? 'dny' : 'dní')})`;
-      } else if (canOpen) {
-        advSub = `<span style="color:var(--col-yellow);font-weight:bold;">🎁 Dnešní okénko připraveno k otevření!</span>`;
-      } else if (advSt.lastDate === advCtx.todayStr) {
-        advSub = `✅ Dnes otevřeno (${advSt.days.length}/24)`;
       } else if (advSt.days.length >= 24) {
         advSub = `🎉 Všech 24 okének otevřeno!`;
+      } else if (canOpen) {
+        const w = availCount === 1 ? '1 okénko' : (availCount < 5 ? `${availCount} okénka` : `${availCount} okének`);
+        advSub = `<span style="color:var(--col-yellow);font-weight:bold;">🎁 Máš k otevření ${w}!</span>`;
       } else {
         advSub = `Splň denní limit a otevři 1 okénko (${advSt.days.length}/24)`;
       }
