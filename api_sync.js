@@ -167,6 +167,40 @@ function syncAllUsersStreakFromCloud(usersArr) {
   });
 }
 
+function syncAllUsersChallengeFromCloud(usersArr) {
+  if (!Array.isArray(usersArr)) return;
+  usersArr.forEach(u => {
+    if (!u || !u.name) return;
+    const uKey = u.name.toLowerCase().trim();
+    const writeTs = Number(localStorage.getItem(`chal_write_ts_${uKey}`) || 0);
+    const cloudLast = typeof parseDateOnlyStr === "function" ? parseDateOnlyStr(u.challengeLastDate) : String(u.challengeLastDate || '').slice(0, 10);
+    const localLast = typeof parseDateOnlyStr === "function" ? parseDateOnlyStr(localStorage.getItem(`chal_last_${uKey}`) || '') : '';
+
+    if (Date.now() - writeTs < 15000 && localLast >= cloudLast) {
+      u.challengeStreak = Number(localStorage.getItem(`chal_streak_${uKey}`) || 0);
+      u.challengeLastDate = localLast;
+      try { u.challengeClaimed = JSON.parse(localStorage.getItem(`chal_claimed_${uKey}`) || '[]'); } catch (e) {}
+      u.challengeBest = Math.max(Number(u.challengeBest || 0), Number(localStorage.getItem(`chal_best_${uKey}`) || 0));
+      u.challengeWins = Math.max(Number(u.challengeWins || 0), Number(localStorage.getItem(`chal_wins_${uKey}`) || 0));
+    } else if (cloudLast && (!localLast || cloudLast >= localLast)) {
+      localStorage.setItem(`chal_streak_${uKey}`, String(Number(u.challengeStreak || 0)));
+      localStorage.setItem(`chal_last_${uKey}`, cloudLast);
+      localStorage.setItem(`chal_claimed_${uKey}`, JSON.stringify(Array.isArray(u.challengeClaimed) ? u.challengeClaimed : []));
+      const bestC = Math.max(Number(u.challengeBest || 0), Number(localStorage.getItem(`chal_best_${uKey}`) || 0));
+      const winsC = Math.max(Number(u.challengeWins || 0), Number(localStorage.getItem(`chal_wins_${uKey}`) || 0));
+      localStorage.setItem(`chal_best_${uKey}`, String(bestC));
+      localStorage.setItem(`chal_wins_${uKey}`, String(winsC));
+      u.challengeBest = bestC;
+      u.challengeWins = winsC;
+    } else {
+      const bestC = Math.max(Number(u.challengeBest || 0), Number(localStorage.getItem(`chal_best_${uKey}`) || 0));
+      const winsC = Math.max(Number(u.challengeWins || 0), Number(localStorage.getItem(`chal_wins_${uKey}`) || 0));
+      localStorage.setItem(`chal_best_${uKey}`, String(bestC));
+      localStorage.setItem(`chal_wins_${uKey}`, String(winsC));
+    }
+  });
+}
+
 function pushLocalXpToCloud(userName, totalXp, weeklyXp, mondayStr) {
   if (!userName || totalXp <= 0) return;
   try {
@@ -354,6 +388,7 @@ async function syncDataQuietly() {
 
       syncAllUsersTimeFromCloud(appData.users);
       syncAllUsersStreakFromCloud(appData.users);
+      syncAllUsersChallengeFromCloud(appData.users);
       syncAllUsersXpFromCloud(appData.users);
       syncAllUsersAvatarFromCloud(appData.users);
       syncAllUsersAdventFromCloud(appData.users);
@@ -405,6 +440,7 @@ async function syncData() {
 
       syncAllUsersTimeFromCloud(appData.users);
       syncAllUsersStreakFromCloud(appData.users);
+      syncAllUsersChallengeFromCloud(appData.users);
       syncAllUsersXpFromCloud(appData.users);
       syncAllUsersAvatarFromCloud(appData.users);
       syncAllUsersAdventFromCloud(appData.users);
@@ -459,7 +495,6 @@ function saveWordMasteryToGoogle(itemQuestion, masteryLevel, direction) {
     if (!appData.progress[uKey]) appData.progress[uKey] = {};
     appData.progress[uKey][compKey] = masteryLevel;
 
-    // 1. Nejdříve uložíme malou změnu do pending fronty a naplánujeme odeslání na server
     const pending = getPendingMasteryMap(uKey);
     pending[compKey] = masteryLevel;
     savePendingMasteryMap(uKey, pending);
@@ -467,7 +502,6 @@ function saveWordMasteryToGoogle(itemQuestion, masteryLevel, direction) {
     if (masteryFlushTimer) clearTimeout(masteryFlushTimer);
     masteryFlushTimer = setTimeout(flushPendingMasteryToGoogle, 1200);
 
-    // 2. Velkou cache zapíšeme do IndexedDB až poté asynchronně na pozadí
     saveAppDataToCache(appData);
   } catch(e) {}
 }

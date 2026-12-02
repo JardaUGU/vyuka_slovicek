@@ -90,6 +90,11 @@ function _buildUserCardHtml(u, rankIdx) {
   if (st.state === 'FREEZABLE') streakLabel = `🧊 Série: ${st.effectiveStreak} dní (zachraň!)`;
   else if (st.state === 'BROKEN') streakLabel = `💔 Série: 0 (bylo ${st.rawStreak})`;
 
+  const chSt = typeof getUserChallengeStatus === 'function' ? getUserChallengeStatus(u.name) : null;
+  const chalLine = chSt && (chSt.effectiveStreak > 0 || chSt.claimableMilestones.length > 0)
+    ? `<span style="font-size:11px;color:${chSt.claimableMilestones.length > 0 ? 'var(--col-yellow)' : 'var(--col-green)'};font-weight:bold;">🛡️ Výzva: ${chSt.effectiveStreak}/30 ${chSt.claimableMilestones.length > 0 ? '🎁' : ''}</span>`
+    : '';
+
   const coins = Number(u.coins || 0);
   const freezes = typeof getUserItemCount === 'function' ? getUserItemCount(u.name, "Zmrazeni") : 0;
   const cSt = typeof getUserChestState === 'function' ? getUserChestState(u.name) : null;
@@ -127,6 +132,7 @@ function _buildUserCardHtml(u, rankIdx) {
       <h2>${u.name}</h2>
       <p>${g >= 10 && g < 90 ? `${g - 9}. ročník SŠ` : (g <= 9 ? `${g}. tř.` : 'Dospělý')}</p>
       <p style="color:var(--col-orange);margin-top:4px;cursor:pointer;text-decoration:underline dotted;" onclick="openStreakModal('${u.name.replace(/'/g, "\\'")}', event)">${streakLabel} 📅</p>
+      ${chalLine ? `<div>${chalLine}</div>` : ''}
       <p style="color:${isDone ? 'var(--col-yellow)' : 'var(--col-text-muted)'};margin-top:2px;font-weight:bold;">⏱️ Dnes: ${uMin}/${targetM} min ${isDone ? '★' : ''}</p>
       <div class="user-xp-box">
         <div>🏆 Týden: <b style="color:var(--col-yellow);">${uWeekXp} XP</b></div>
@@ -204,6 +210,8 @@ function _renderSelectSubject(main, bSubj, bGroup) {
   const xp2Active = (chestSt && chestSt.boosts && chestSt.boosts.xp2Until > Date.now());
 
   const petsInfo = typeof getActivePetsXpInfo === 'function' ? getActivePetsXpInfo(currentUser.name) : { totalCount: 0, fedCount: 0, bonusPct: 0 };
+  const chSt = typeof getUserChallengeStatus === 'function' ? getUserChallengeStatus(currentUser.name) : null;
+  const hasChalReward = !!(chSt && chSt.claimableMilestones && chSt.claimableMilestones.length > 0);
 
   const xpTotal = typeof getUserXp === 'function' ? getUserXp(currentUser.name) : 0;
   const xpWeek = typeof getUserWeeklyXp === 'function' ? getUserWeeklyXp(currentUser.name) : 0;
@@ -259,8 +267,9 @@ function _renderSelectSubject(main, bSubj, bGroup) {
         <div style="display:flex;align-items:center;gap:12px;">
           ${typeof renderAvatarSVG === 'function' ? renderAvatarSVG(currentUser.name, 46) : '<span style="font-size:32px;">🛒</span>'}
           <div style="text-align:left;">
-            <h2 style="color:var(--col-yellow);margin-bottom:2px;font-size:17px;">Obchod, Mazlíčci & Truhla</h2>
+            <h2 style="color:var(--col-yellow);margin-bottom:2px;font-size:17px;">Obchod, Výzva, Mazlíčci ${hasChalReward ? '🎁' : ''}</h2>
             <p style="color:var(--col-text-muted);font-size:12px;">⚡ Lv.${lvlInfo.level} ${xp2Active ? '<b style="color:var(--col-green);">(2× XP!)</b>' : ''} · Celkem: <b style="color:var(--col-text);">${lvlInfo.totalXp} XP</b> · 🏆 Týden: <b style="color:var(--col-yellow);">${xpWeek} XP</b></p>
+            ${chSt ? `<p style="color:${hasChalReward ? 'var(--col-yellow)' : 'var(--col-green)'};font-size:11px;font-weight:bold;margin-top:1px;">🛡️ Čistá výzva: ${chSt.effectiveStreak}/30 d. ${hasChalReward ? '· 🎁 Odměna připravena!' : ''}</p>` : ''}
           </div>
         </div>
         <div style="text-align:right;">
@@ -345,22 +354,22 @@ function _renderShop(main, bSubj, bGroup) {
         <div style="display:flex; align-items:center; gap:12px;">
           <span style="font-size:34px;">🐾</span>
           <div style="text-align:left;">
-            <h2 style="color:var(--col-green); font-size:17px; margin-bottom:2px;">Pokojíček mazlíčků</h2>
-            <p style="font-size:12px;">Zvířátka: ${petsInfo.fedCount}/${petsInfo.totalCount} sytých | 🍖 ${petFood} | +${petsInfo.bonusPct}% XP</p>
+            <h2 style="color:#4ade80; font-size:17px; margin-bottom:2px;">Pokojíček mazlíčků</h2>
+            <p style="color:#cbd5e1; font-size:12px;">Zvířátka: ${petsInfo.fedCount}/${petsInfo.totalCount} sytých | 🍖 ${petFood} | +${petsInfo.bonusPct}% XP</p>
           </div>
         </div>
-        <span style="font-size:20px; color:var(--col-green); font-weight:bold;">➔</span>
+        <span style="font-size:20px; color:#4ade80; font-weight:bold;">➔</span>
       </div>
 
       <div class="tile" style="border-color:var(--col-yellow); flex-direction:row; justify-content:space-between; padding:12px 14px; margin-bottom:10px; background:linear-gradient(135deg, #1e1b4b, #18263e);" onclick="setScreen('CHEST')">
         <div style="display:flex; align-items:center; gap:12px;">
           <span style="font-size:34px;">🧰</span>
           <div style="text-align:left;">
-            <h2 style="color:var(--col-yellow); font-size:17px; margin-bottom:2px;">Moje Truhla, 💎 a Spoření</h2>
-            <p style="font-size:12px;">💎 ${diamonds} | Hodnota: ${chestVal} ${coinSvg} | Úrok: +${chestSav}</p>
+            <h2 style="color:#facc15; font-size:17px; margin-bottom:2px;">Moje Truhla, 💎 a Spoření</h2>
+            <p style="color:#cbd5e1; font-size:12px;">💎 ${diamonds} | Hodnota: ${chestVal} ${coinSvg} | Úrok: +${chestSav}</p>
           </div>
         </div>
-        <span style="font-size:20px; color:var(--col-yellow); font-weight:bold;">➔</span>
+        <span style="font-size:20px; color:#facc15; font-weight:bold;">➔</span>
       </div>
 
       <div class="tile" style="border-color:var(--col-active-tab); flex-direction:row; justify-content:space-between; padding:12px 14px; margin-bottom:15px;" onclick="setScreen('AVATAR_SHOP')">
@@ -394,6 +403,7 @@ function _renderShop(main, bSubj, bGroup) {
          </div>
       </div>
       ${typeof renderStreakHistoryBox === 'function' ? renderStreakHistoryBox(currentUser.name) : ''}
+      ${typeof renderChallengeCard === 'function' ? renderChallengeCard(currentUser.name) : ''}
       ${typeof renderWeeklyLeaderboardBox === 'function' ? renderWeeklyLeaderboardBox() : ''}
 
       <div style="background:var(--col-card);border:1px solid var(--col-card-border);border-radius:12px;padding:14px;margin-bottom:15px;display:flex;justify-content:space-between;align-items:center;">

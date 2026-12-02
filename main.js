@@ -18,7 +18,7 @@ if (urlParams.has('db')) {
 }
 
 const API_URL = localStorage.getItem('custom_api_url') || DEFAULT_API_URL;
-const APP_VERSION = "7.9";
+const APP_VERSION = "8.3";
 
 let appData = { users: [], subjectBindings: {}, progress: {}, items: [], syncDate: "" };
 let currentUser = JSON.parse(localStorage.getItem("cur_user") || 'null');
@@ -89,7 +89,6 @@ function isItemAllowedForGrade(it, userG) {
     : "";
   const subjLow = (it.subject || '').toLowerCase().trim();
 
-  // 1. Vázání cesty / předmětu na konkrétní studenty (ostatní ji nevidí, ani v režimu Dospělý)
   if (Array.isArray(it.allowedUsers) && it.allowedUsers.length > 0) {
     if (!uNameLow || !it.allowedUsers.includes(uNameLow)) return false;
   }
@@ -100,7 +99,6 @@ function isItemAllowedForGrade(it, userG) {
     }
   }
 
-  // 2. Běžná pravidla podle typu předmětu a ročníku
   if (subjLow.includes('cesta') || subjLow.includes('postupn') || subjLow.includes('inteligentn')) return true;
   if (userG >= 90) return true;
   return (parseInt(it.minGrade) || 2) === userG;
@@ -180,12 +178,11 @@ setInterval(() => {
       isTimerPaused = false;
 
       const targetSec = (currentUser.targetMinutes || 15) * 60;
-     if (todaySecondsStudied >= targetSec) {
+      if (todaySecondsStudied >= targetSec) {
         if (typeof updateUserStreak === "function") updateUserStreak(currentUser.name, currentUser.targetMinutes || 15);
         if (typeof grantDailyFreePetFood === "function") grantDailyFreePetFood(currentUser.name);
         if (typeof grantDailyAdventCredit === "function") grantDailyAdventCredit(currentUser.name);
-      } if (todaySecondsStudied >= targetSec && typeof updateUserStreak === "function") {
-        updateUserStreak(currentUser.name, currentUser.targetMinutes || 15);
+        if (typeof updateUserChallenge === "function") updateUserChallenge(currentUser.name);
       }
 
       if (todaySecondsStudied - lastCloudSyncSec >= 30) {

@@ -805,9 +805,10 @@ function _renderGameCampaign(main) {
 
   if (task.type === 'KVIZ' || task.type.startsWith('QUIZ')) {
     const isEval = (typeof cmpState !== 'undefined' && cmpState === 'EVAL');
+    const isAudioChallenge = !!(task.isAudioOnly && (typeof isAutoTTS === 'undefined' || isAutoTTS));
     let promptDisplay = typeof formatPromptText === 'function' ? formatPromptText(task.prompt) : task.prompt;
 
-    if (task.isAudioOnly && !isEval) {
+    if (isAudioChallenge && !isEval) {
       promptDisplay = `
         <div style="cursor:pointer;padding:10px;" onclick="speakWord('${task.data.question.replace(/'/g, "\\'")}', '${selectedSubject}')">
           <div style="font-size:42px;margin-bottom:4px;">🎧 🔊</div>
@@ -825,7 +826,7 @@ function _renderGameCampaign(main) {
 
     html += `<div class="prompt-box" style="font-size:24px;color:inherit;margin:20px 0;">
                ${promptDisplay}
-               ${((isEval || (task.type === 'QUIZ_IN' && !task.isAudioOnly)) && typeof getTargetLang === 'function' && getTargetLang(selectedSubject) !== 'cs-CZ') ? `<span class="audio-btn" onclick="if(typeof speakWord==='function') speakWord('${(task.type === 'KVIZ' && task.data.question.includes('___') ? task.data.question.replace(/___+/g, task.data.answer) : task.data.question).replace(/[*_]/g, '').replace(/'/g, "\\'")}', '${selectedSubject}')">🔊</span>` : ''}
+               ${((isEval || (task.type === 'QUIZ_IN' && !isAudioChallenge)) && typeof getTargetLang === 'function' && getTargetLang(selectedSubject) !== 'cs-CZ') ? `<span class="audio-btn" onclick="if(typeof speakWord==='function') speakWord('${(task.type === 'KVIZ' && task.data.question.includes('___') ? task.data.question.replace(/___+/g, task.data.answer) : task.data.question).replace(/[*_]/g, '').replace(/'/g, "\\'")}', '${selectedSubject}')">🔊</span>` : ''}
              </div>`;
 
     html += `<div class="grid-2">`;
