@@ -9,6 +9,7 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
    - TTS NESMÍ číst české kontrolní otázky v příbězích (mají options, ale chybí v nich "___") a nikdy nečte v předmětu Matematika (mazlíček při povzbuzování v Matematice používá klíč "PetCZ").
    - TTS NESMÍ číst obsah kulatých závorek (např. v němčině "Sie (ona)").
    - Hlas mazlíčka je odlišen od lekce přes opts ({ pitch, rate, isPet: true }) a krátkou WebAudio znělkou playPetSound(petType). Při lekci speakPetVoiceSafely() počká, až dohraje slovo ze cvičení.
+   -  Pokud je isAutoTTS vypnuté (🔇 Vyp), v Kampani a Chytrém tréninku se nesmí zobrazit čistě poslechová úloha 🎧 🔊 (isAudioChallenge v ui_games.js); přepnutí toggleAutoTTS() uprostřed hry okamžitě překreslí obrazovku.
 
 2. HERNÍ LOGIKA (game_*.js):
    - "Řada na čas" (SEQ) NESMÍ používat FIFO! Tlačítka se míchají jen jednou na začátku (s mezerami v pořadí), po kliknutí se doplní nové slovo přímo do uvolněného slotu a na konci sloty mizí.
@@ -34,6 +35,7 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
    - SELECT_USER se vždy vykresluje ve výchozím skinu (default).
    - Přihlášení i nastavení PINu používají vnořený HTML modal (openPinModal) s přepínačem 👁️ a prioritou cloud PINu (u.pin !== undefined).
    - Vázání předmětu/cesty na studenta (isItemAllowedForGrade v main.js): kontroluje it.allowedUsers a appData.subjectBindings ještě před třídou a režimem Dospělý (třída >= 90).
+   - 30denní čistá výzva bez zmrazení (challenge.js) běží paralelně vedle série – jakmile je den vynechán (i při záchraně série pomocí 🧊), čistá výzva padá na 0 (rekord ChallengeBest a dokončení ChallengeWins zůstávají). Milníky 7 / 14 / 21 / 30 dní se vyzvedávají v SHOP přes claimChallengeMilestone (claim_challenge).
 
 5. ZOBRAZENÍ A OBRAZOVKY (ui_menus.js, ui_games.js, advent.js):
 5.1. Globální rozložení (Header a Footer)
@@ -52,6 +54,7 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
 
 5.4. Obchod a Profil (SHOP), Truhla (CHEST), Mazlíčci (PETS), Šatník (AVATAR_SHOP)
    - SHOP obsahuje odkazy do Pokojíčku mazlíčků (🐾), Truhly (🧰), Šatníku panáčka (👕), kartu Úroveň & XP, Průkaz studenta, 7denní historii série, Týdenní rodinnou ligu, PIN, Zmrazení série (20 mincí) a Vzhledy.
+   - 30denní čistá výzva bez zmrazení (challenge.js) běží paralelně vedle série – jakmile je den vynechán (i při záchraně série pomocí 🧊), čistá výzva padá na 0 (rekord ChallengeBest a dokončení ChallengeWins zůstávají). Milníky 7 / 14 / 21 / 30 dní se vyzvedávají v SHOP přes claimChallengeMilestone (claim_challenge).
 
 5.5. Kampaň (CAMPAIGN_HUB), Lekce (SELECT_GROUP), Hry (SELECT_GAME) a Aktivní hra (PLAYING)
    - CAMPAIGN_HUB: CEFR ukazatel (včetně ruštiny), box aktivní lekce s hranicí 85 %, vertikální SVG cesta s příběhy jako bočními tlačítky.
@@ -61,6 +64,7 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
 6. ARCHITEKTURA SOUBORŮ A SYNCHRONIZACE:
    - main.js, ui_modals.js, economy_xp.js, streak.js, avatar.js, advent.js, chest.js, pet.js, api_sync.js, audio_tts.js, game_core.js, game_modes.js, game_math.js, game_snake.js, game_arcade.js, game_pexeso.js, game_target.js, game_campaign.js, game_story.js, ui_menus.js, ui_games.js (poslední dva načítané na konci index.html).
    - api_sync.js: při json.status === "error" nepřepisuje cache; obousměrně dosynchronizuje vyšší lokální XP přes sync_xp; synchronizuje čas, sérii, PIN, avatara, advent, truhlu a mazlíčky.
+   - api_sync.js ukládá velkou cache appData (12 000+ úloh) do IndexedDB (vyuka_cache_db), nikoliv do 5MB localStorage (prevence QuotaExceededError na iPhone Safari), a pokrok v Pokrok odesílá dávkově přes batch_mastery s keepalive: true.
    - game_core.js: addReward() násobí XP bonusem série × lektvaru 2× XP × sytých mazlíčků, spouští onPetGoodAnswer() a posílá totalXp / weeklyXp s keepalive: true.
 
 7. CHYTRÝ TRÉNINK A KAMPAŇ (game_campaign.js):
