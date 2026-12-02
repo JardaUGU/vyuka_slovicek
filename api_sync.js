@@ -1,8 +1,54 @@
 /**
- * MODUL PRO KOMUNIKACI S GOOGLE SHEETS API A LOKÁLNÍ CACHE
+ * MODUL PRO KOMUNIKACI S GOOGLE SHEETS API A LOKÁLNÍ CACHE (IndexedDB + localStorage)
  */
 
 let masteryFlushTimer = null;
+let hasCloudDataLoaded = false;
+
+function idbOpenAppCache() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error("No IDB"));
+    const req = indexedDB.open("vyuka_cache_db", 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveAppDataToCache(dataObj) {
+  try { localStorage.removeItem("app_data"); } catch (e) {}
+  try {
+    const db = await idbOpenAppCache();
+    await new Promise((res, rej) => {
+      const tx = db.transaction("kv", "readwrite");
+      tx.objectStore("kv").put(dataObj, "app_data");
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  } catch (e) {
+    try { localStorage.setItem("app_data", JSON.stringify(dataObj)); } catch (e2) {}
+  }
+}
+
+async function loadAppDataFromCache() {
+  try {
+    const db = await idbOpenAppCache();
+    const fromIdb = await new Promise((res, rej) => {
+      const tx = db.transaction("kv", "readonly");
+      const req = tx.objectStore("kv").get("app_data");
+      req.onsuccess = () => res(req.result || null);
+      req.onerror = () => rej(req.error);
+    });
+    if (fromIdb) return fromIdb;
+  } catch (e) {}
+  try {
+    const ls = localStorage.getItem("app_data");
+    return ls ? JSON.parse(ls) : null;
+  } catch (e) { return null; }
+}
 
 function getPendingMasteryMap(uKey) {
   try {
@@ -11,7 +57,9 @@ function getPendingMasteryMap(uKey) {
 }
 
 function savePendingMasteryMap(uKey, map) {
-  localStorage.setItem(`pending_mastery_${uKey}`, JSON.stringify(map || {}));
+  try {
+    localStorage.setItem(`pending_mastery_${uKey}`, JSON.stringify(map || {}));
+  } catch (e) {}
 }
 
 function applyPendingMasteryToAppData(userName) {
@@ -274,17 +322,17 @@ async function loadData() {
     lastCloudSyncSec = todaySecondsStudied;
   }
 
-  const cached = localStorage.getItem("app_data");
-  if (cached) {
-    try {
-      appData = JSON.parse(cached);
-      if (!appData.items) appData.items = [];
-      if (currentUser) applyPendingMasteryToAppData(currentUser.name);
-      if (typeof renderScreen === "function") renderScreen();
-    } catch(e) { if (typeof renderScreen === "function") renderScreen(); }
-  } else { if (typeof renderScreen === "function") renderScreen(); }
-
   syncDataQuietly();
+
+  const cached = await loadAppDataFromCache();
+  if (!hasCloudDataLoaded && cached) {
+    appData = cached;
+    if (!appData.items) appData.items = [];
+    if (currentUser) applyPendingMasteryToAppData(currentUser.name);
+    if (typeof renderScreen === "function") renderScreen();
+  } else if (!hasCloudDataLoaded) {
+    if (typeof renderScreen === "function") renderScreen();
+  }
 }
 
 async function syncDataQuietly() {
@@ -293,6 +341,7 @@ async function syncDataQuietly() {
     const json = await res.json();
 
     if (json && json.status !== "error" && Array.isArray(json.items)) {
+      hasCloudDataLoaded = true;
       json.syncDate = getTodayDateStr();
       appData = json;
 
@@ -300,7 +349,8 @@ async function syncDataQuietly() {
         applyPendingMasteryToAppData(currentUser.name);
         flushPendingMasteryToGoogle();
       }
-      localStorage.setItem("app_data", JSON.stringify(appData));
+
+      saveAppDataToCache(appData);
 
       syncAllUsersTimeFromCloud(appData.users);
       syncAllUsersStreakFromCloud(appData.users);
@@ -342,6 +392,7 @@ async function syncData() {
     const json = await res.json();
 
     if (json && json.status !== "error" && Array.isArray(json.items)) {
+      hasCloudDataLoaded = true;
       json.syncDate = getTodayDateStr();
       appData = json;
 
@@ -349,7 +400,7 @@ async function syncData() {
         applyPendingMasteryToAppData(currentUser.name);
         flushPendingMasteryToGoogle();
       }
-      localStorage.setItem("app_data", JSON.stringify(appData));
+      saveAppDataToCache(appData);
       if (statusEl) statusEl.innerText = `OK: ${appData.items.length} úloh`;
 
       syncAllUsersTimeFromCloud(appData.users);
@@ -407,14 +458,17 @@ function saveWordMasteryToGoogle(itemQuestion, masteryLevel, direction) {
     if (!appData.progress) appData.progress = {};
     if (!appData.progress[uKey]) appData.progress[uKey] = {};
     appData.progress[uKey][compKey] = masteryLevel;
-    localStorage.setItem("app_data", JSON.stringify(appData));
 
+    // 1. Nejdříve uložíme malou změnu do pending fronty a naplánujeme odeslání na server
     const pending = getPendingMasteryMap(uKey);
     pending[compKey] = masteryLevel;
     savePendingMasteryMap(uKey, pending);
 
     if (masteryFlushTimer) clearTimeout(masteryFlushTimer);
     masteryFlushTimer = setTimeout(flushPendingMasteryToGoogle, 1200);
+
+    // 2. Velkou cache zapíšeme do IndexedDB až poté asynchronně na pozadí
+    saveAppDataToCache(appData);
   } catch(e) {}
 }
 
