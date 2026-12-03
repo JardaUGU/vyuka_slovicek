@@ -81,8 +81,13 @@ function formatExprState(s) {
 }
 
 function evalExpr(str, xVal) {
-    let s = str.replace(/x²/g, `(${xVal}*${xVal})`).replace(/(\d)x/g, `$1*${xVal}`).replace(/x/g, `(${xVal})`);
-    try { return new Function('return ' + s)(); } catch(e) { return null; }
+  let s = String(str || '').trim()
+    .replace(/x²/g, `(${xVal}*${xVal})`)
+    .replace(/(\d|\)|x)\s*\(/gi, '$1*(')
+    .replace(/\)\s*(\d|x)/gi, ')*$1')
+    .replace(/(\d)x/gi, `$1*${xVal}`)
+    .replace(/x/gi, `(${xVal})`);
+  try { return new Function('return ' + s)(); } catch(e) { return null; }
 }
 
 // --- HLAVNÍ LOGIKA ---
