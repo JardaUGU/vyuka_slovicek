@@ -212,7 +212,29 @@ function updateStudyTimerUI() {
   else { box.className = isPaused ? "study-timer-box paused" : "study-timer-box"; box.innerText = isPaused ? `⏸️ ${format(todaySecondsStudied)} / ${format(targetSec)}` : `⏱️ ${format(todaySecondsStudied)} / ${format(targetSec)}`; }
 }
 
+function cleanupActiveScreen(nextScreen) {
+  if (currentScreen === "CHEST" && nextScreen !== "CHEST") {
+    if (typeof stopChestLiveTimer === "function") stopChestLiveTimer();
+  }
+  if (currentScreen === "PLAYING" && nextScreen !== "PLAYING") {
+    if (typeof seqTimerInterval !== "undefined" && seqTimerInterval) { clearInterval(seqTimerInterval); seqTimerInterval = null; }
+    if (typeof seqInactivityTimer !== "undefined" && seqInactivityTimer) { clearTimeout(seqInactivityTimer); seqInactivityTimer = null; }
+    if (typeof stopArcadeLoop === "function") stopArcadeLoop();
+    if (typeof stopSnakeLoop === "function") stopSnakeLoop();
+    if (typeof cashOutSnakeLessonHearts === "function") cashOutSnakeLessonHearts();
+    if (typeof stopPexesoTimeout === "function") stopPexesoTimeout();
+    if (typeof stopTargetTimer === "function") stopTargetTimer();
+    if (typeof flushPendingMasteryToGoogle === "function") flushPendingMasteryToGoogle();
+    if (typeof sendTimeHeartbeatToGoogle === "function") sendTimeHeartbeatToGoogle();
+  }
+}
+
 function setScreen(scr) {
+  cleanupActiveScreen(scr);
+  if ((scr === "SELECT_GROUP" || scr === "CAMPAIGN_HUB") && selectedSubject && currentUser) {
+    const userG = parseInt(currentUser.grade) || 2;
+    activeItems = (appData.items || []).filter(it => it.subject === selectedSubject && isItemAllowedForGrade(it, userG));
+  }
   if (currentScreen === "SHOP" && scr !== "SHOP" && typeof cancelPreview === "function") cancelPreview();
   if (currentScreen === "AVATAR_SHOP" && scr !== "AVATAR_SHOP" && typeof cancelAvatarPreview === "function") cancelAvatarPreview();
   currentScreen = scr; registerUserAction();
