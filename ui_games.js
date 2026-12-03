@@ -489,13 +489,13 @@ function _renderGameMath(main) {
             <div class="opt-btn" style="height:60px; font-size:26px;" onclick="if(typeof clickMathKey==='function') clickMathKey('7')">7</div>
             <div class="opt-btn" style="height:60px; font-size:26px;" onclick="if(typeof clickMathKey==='function') clickMathKey('8')">8</div>
             <div class="opt-btn" style="height:60px; font-size:26px;" onclick="if(typeof clickMathKey==='function') clickMathKey('9')">9</div>
-            <div class="opt-btn" style="height:60px; font-size:26px; background:#1e293b; color:#38bdf8; border-color:#0284c7;" onclick="if(typeof clickMathKey==='function') clickMathKey('x')">x</div>
+            <div class="opt-btn" style="height:60px; font-size:26px; background:#1e293b; color:#38bdf8; border-color:#0284c7;${mathTask.type === 'FRAC_STEP' ? 'opacity:0.25;pointer-events:none;' : ''}" onclick="if(typeof clickMathKey==='function') clickMathKey('x')">x</div>
 
             <div class="opt-btn" style="height:60px; font-size:26px;" onclick="if(typeof clickMathKey==='function') clickMathKey('-')">-</div>
             <div class="opt-btn" style="height:60px; font-size:26px;" onclick="if(typeof clickMathKey==='function') clickMathKey('4')">4</div>
             <div class="opt-btn" style="height:60px; font-size:26px;" onclick="if(typeof clickMathKey==='function') clickMathKey('5')">5</div>
             <div class="opt-btn" style="height:60px; font-size:26px;" onclick="if(typeof clickMathKey==='function') clickMathKey('6')">6</div>
-            <div class="opt-btn" style="height:60px; font-size:24px; background:#1e293b; color:#c084fc; border-color:#9333ea;" onclick="if(typeof clickMathKey==='function') clickMathKey('x²')">x²</div>
+            <div class="opt-btn" style="height:60px; font-size:24px; background:#1e293b; color:#c084fc; border-color:#9333ea;${mathTask.type === 'FRAC_STEP' ? 'opacity:0.25;pointer-events:none;' : ''}" onclick="if(typeof clickMathKey==='function') clickMathKey('x²')">x²</div>
 
             <div class="opt-btn" style="height:60px; font-size:26px;" onclick="if(typeof clickMathKey==='function') clickMathKey('*')">*</div>
             <div class="opt-btn" style="height:60px; font-size:26px;" onclick="if(typeof clickMathKey==='function') clickMathKey('1')">1</div>
