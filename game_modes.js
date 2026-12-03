@@ -7,7 +7,7 @@ let vMastery = {}, vActivePool = 3, vCurrentWord = 0, vLastWord = -1, vQuizRevea
 let adaptiveBatchIndices = [];
 let isAdaptiveBatchMode = false;
 
-let scrambleDeck = [], scramblePlaced = [], scrambleTiles = [], scrambleIsWordMode = false, scrambleHadMistake = false, scrambleDone = false, scrambleSolvedCount = 0;
+let scrambleDeck = [], scramblePlaced = [], scrambleTiles = [], scrambleIsWordMode = false, scrambleHadMistake = false, scrambleDone = false, scrambleSolvedCount = 0, scrambleFinished = false;
 let scrambleHardMode = false, scrambleIsHard = false, scrambleHardPlacedIds = [];
 
 let qCurStep = 0, qAnswered = false, qChosenOpt = null, qActiveList = [];
@@ -77,7 +77,7 @@ function initGameState() {
     vLastWord = -1; vCardIdx = 0;
     if (selectedGame === "CARDS" && typeof isAutoTTS !== "undefined" && isAutoTTS) speakWord(vItems[0].question, selectedSubject);
     if (selectedGame === "ADAPTIVE") pickNextAdaptiveWord();
-    if (selectedGame === "SCRAMBLE") { scrambleDeck = []; scrambleSolvedCount = 0; initScramble(); }
+    if (selectedGame === "SCRAMBLE") { scrambleDeck = []; scrambleSolvedCount = 0; scrambleFinished = false; initScramble(); }
   }
   if (selectedGame === "QUIZ" && qItems.length > 0) {
     qActiveList = [...qItems].sort(() => Math.random() - 0.5).slice(0, 10);
@@ -117,7 +117,7 @@ function answerAdaptive(known) {
 }
 
 function startScrambleFromAdaptiveBatch() {
-  selectedGame = "SCRAMBLE"; scrambleDeck = [...adaptiveBatchIndices].sort(() => Math.random() - 0.5); scrambleSolvedCount = 0;
+  selectedGame = "SCRAMBLE"; scrambleDeck = [...adaptiveBatchIndices].sort(() => Math.random() - 0.5); scrambleSolvedCount = 0; scrambleFinished = false;
   initScramble(); setScreen("PLAYING");
 }
 
@@ -125,6 +125,7 @@ function toggleScrambleHardMode() {
   scrambleHardMode = !scrambleHardMode;
   scrambleDeck = [];
   scrambleSolvedCount = 0;
+  scrambleFinished = false;
   initScramble();
   if (typeof renderActiveGame === 'function') renderActiveGame();
 }

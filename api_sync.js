@@ -173,15 +173,35 @@ function syncAllUsersChallengeFromCloud(usersArr) {
     if (!u || !u.name) return;
     const uKey = u.name.toLowerCase().trim();
     const writeTs = Number(localStorage.getItem(`chal_write_ts_${uKey}`) || 0);
-    const cloudLast = typeof parseDateOnlyStr === "function" ? parseDateOnlyStr(u.challengeLastDate) : String(u.challengeLastDate || '').slice(0, 10);
-    const localLast = typeof parseDateOnlyStr === "function" ? parseDateOnlyStr(localStorage.getItem(`chal_last_${uKey}`) || '') : '';
+    const cloudRaw = String(u.challengeLastDate || '').trim();
+    const localRaw = String(localStorage.getItem(`chal_last_${uKey}`) || '').trim();
+    const cloudIsReset = cloudRaw.indexOf('RESET:') === 0;
+    const localIsReset = localRaw.indexOf('RESET:') === 0;
 
-    if (Date.now() - writeTs < 15000 && localLast >= cloudLast) {
-      u.challengeStreak = Number(localStorage.getItem(`chal_streak_${uKey}`) || 0);
-      u.challengeLastDate = localLast;
+    const cloudLast = cloudIsReset ? '' : (typeof parseDateOnlyStr === "function" ? parseDateOnlyStr(cloudRaw) : cloudRaw.slice(0, 10));
+    const localLast = localIsReset ? '' : (typeof parseDateOnlyStr === "function" ? parseDateOnlyStr(localRaw) : localRaw.slice(0, 10));
+
+    if (Date.now() - writeTs < 15000 && (localIsReset || localLast >= cloudLast)) {
+      u.challengeStreak = localIsReset ? 0 : Number(localStorage.getItem(`chal_streak_${uKey}`) || 0);
+      u.challengeLastDate = localRaw;
       try { u.challengeClaimed = JSON.parse(localStorage.getItem(`chal_claimed_${uKey}`) || '[]'); } catch (e) {}
       u.challengeBest = Math.max(Number(u.challengeBest || 0), Number(localStorage.getItem(`chal_best_${uKey}`) || 0));
       u.challengeWins = Math.max(Number(u.challengeWins || 0), Number(localStorage.getItem(`chal_wins_${uKey}`) || 0));
+    } else if (cloudIsReset) {
+      const resetDate = cloudRaw.slice(6, 16);
+      if (!localLast || resetDate >= localLast) {
+        localStorage.setItem(`chal_streak_${uKey}`, "0");
+        localStorage.setItem(`chal_last_${uKey}`, cloudRaw);
+        localStorage.setItem(`chal_claimed_${uKey}`, "[]");
+        u.challengeStreak = 0;
+        u.challengeClaimed = [];
+      }
+      const bestC = Math.max(Number(u.challengeBest || 0), Number(localStorage.getItem(`chal_best_${uKey}`) || 0));
+      const winsC = Math.max(Number(u.challengeWins || 0), Number(localStorage.getItem(`chal_wins_${uKey}`) || 0));
+      localStorage.setItem(`chal_best_${uKey}`, String(bestC));
+      localStorage.setItem(`chal_wins_${uKey}`, String(winsC));
+      u.challengeBest = bestC;
+      u.challengeWins = winsC;
     } else if (cloudLast && (!localLast || cloudLast >= localLast)) {
       localStorage.setItem(`chal_streak_${uKey}`, String(Number(u.challengeStreak || 0)));
       localStorage.setItem(`chal_last_${uKey}`, cloudLast);

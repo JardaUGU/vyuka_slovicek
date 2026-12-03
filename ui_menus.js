@@ -22,6 +22,23 @@ function renderScreen() {
       };
     }
 
+    if (bSubj) {
+      bSubj.onclick = () => {
+        if (["SHOP", "ADVENT"].includes(currentScreen)) return;
+        if (["AVATAR_SHOP", "CHEST", "PETS"].includes(currentScreen)) { setScreen("SHOP"); return; }
+        const sLow = (selectedSubject || "").toLowerCase();
+        if (sLow.includes("cesta") || sLow.includes("postupn") || sLow.includes("inteligentn")) setScreen("CAMPAIGN_HUB");
+        else setScreen("SELECT_GROUP");
+      };
+    }
+    if (bGroup) {
+      bGroup.onclick = () => {
+        const sLow = (selectedSubject || "").toLowerCase();
+        if (sLow.includes("cesta") || sLow.includes("postupn") || sLow.includes("inteligentn")) setScreen("CAMPAIGN_HUB");
+        else setScreen("SELECT_GAME");
+      };
+    }
+
     if (currentScreen === "SELECT_USER" || !currentUser) {
       document.body.setAttribute('data-theme', 'default');
     } else if (!(currentScreen === "SHOP" && typeof previewingSkin !== 'undefined' && previewingSkin)) {
@@ -337,15 +354,22 @@ function _renderShop(main, bSubj, bGroup) {
   const prog = (appData.progress && appData.progress[uKey]) ? appData.progress[uKey] : {};
 
   for (const key in prog) {
-    if (key.includes("STORY")) {
-      if (Number(prog[key]) >= 1) storiesSet.add(key);
+    if (key.includes(":::STORY") || key.includes("STORY")) {
+      if (Number(prog[key]) >= 1) {
+        const parts = key.split(":::");
+        const storyTitle = (parts.length >= 2 ? parts[1] : key).trim().toLowerCase();
+        storiesSet.add(storyTitle);
+      }
     } else {
       if (Number(prog[key]) >= 2) masteredSet.add(key);
     }
   }
+  const storyPrefix = `story_done_${uKey}_`;
   for (let i = 0; i < localStorage.length; i++) {
     const lKey = localStorage.key(i);
-    if (lKey.startsWith(`story_done_${uKey}`)) storiesSet.add(lKey);
+    if (lKey && lKey.startsWith(storyPrefix) && localStorage.getItem(lKey) === "1") {
+      storiesSet.add(lKey.slice(storyPrefix.length).trim().toLowerCase());
+    }
   }
 
   main.innerHTML = `

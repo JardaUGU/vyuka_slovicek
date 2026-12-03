@@ -236,14 +236,15 @@ function renderAdventScreen(main, bSubj, bGroup) {
     const isOpened = st.days.includes(dayNum);
 
     if (isOpened) {
-      const shortVal = rew.coins ? `+${rew.coins}` : (rew.freeze ? `+${rew.freeze}🧊` : `+${rew.xp}XP`);
-      return `
-        <div class="advent-door opened" title="${rew.label}">
-          <div class="advent-num">${dayNum}</div>
-          <div class="advent-sub">${rew.icon} ${shortVal}</div>
-        </div>
-      `;
-    }
+   const shortVal = rew.coins ? `+${rew.coins}` : (rew.freeze ? `+${rew.freeze}🧊` : `+${rew.xp}XP`);
+   const iconHtml = (rew.icon === "🪙" && typeof coinIcon === "function") ? coinIcon(13) : rew.icon;
+   return `
+     <div class="advent-door opened" title="${rew.label}">
+       <div class="advent-num">${dayNum}</div>
+       <div class="advent-sub">${iconHtml} ${shortVal}</div>
+     </div>
+   `;
+ }
 
     return `
       <div class="advent-door closed" onclick="claimAdventDay(${dayNum})" title="${dayNum}. prosince">

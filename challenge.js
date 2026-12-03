@@ -20,20 +20,29 @@ function getUserChallengeStatus(userName) {
   const writeTs = Number(localStorage.getItem(`chal_write_ts_${uKey}`) || 0);
   const preferLocal = (Date.now() - writeTs < 15000);
 
-  const cloudStreak = (u && u.challengeStreak !== undefined) ? Number(u.challengeStreak) : 0;
-  const cloudLast = (u && u.challengeLastDate) ? parseDateOnlyStr(u.challengeLastDate) : '';
-  const localStreak = Number(localStorage.getItem(`chal_streak_${uKey}`) || 0);
-  const localLast = parseDateOnlyStr(localStorage.getItem(`chal_last_${uKey}`) || '');
+  const cloudRawLast = (u && u.challengeLastDate) ? String(u.challengeLastDate).trim() : '';
+  const localRawLast = String(localStorage.getItem(`chal_last_${uKey}`) || '').trim();
+
+  const cloudIsReset = cloudRawLast.indexOf('RESET:') === 0;
+  const localIsReset = localRawLast.indexOf('RESET:') === 0;
+
+  const cloudStreak = cloudIsReset ? 0 : ((u && u.challengeStreak !== undefined) ? Number(u.challengeStreak) : 0);
+  const cloudLast = cloudIsReset ? '' : parseDateOnlyStr(cloudRawLast);
+  const localStreak = localIsReset ? 0 : Number(localStorage.getItem(`chal_streak_${uKey}`) || 0);
+  const localLast = localIsReset ? '' : parseDateOnlyStr(localRawLast);
 
   let rawStreak = 0;
   let lastDate = '';
-  if (localLast && (!cloudLast || localLast > cloudLast || (preferLocal && localLast === cloudLast))) {
+  if (preferLocal && localIsReset) {
+    rawStreak = 0;
+    lastDate = '';
+  } else if (localLast && (!cloudLast || localLast > cloudLast || (preferLocal && localLast === cloudLast))) {
     rawStreak = localStreak;
     lastDate = localLast;
   } else if (cloudLast) {
     rawStreak = cloudStreak;
     lastDate = cloudLast;
-  } else {
+  } else if (!cloudIsReset) {
     rawStreak = Math.max(cloudStreak, localStreak);
   }
 
@@ -51,7 +60,8 @@ function getUserChallengeStatus(userName) {
   try { localClaimed = JSON.parse(localStorage.getItem(`chal_claimed_${uKey}`) || '[]').map(Number); } catch (e) {}
 
   let claimed = [];
-  if (preferLocal && localLast >= cloudLast) claimed = localClaimed;
+  if (preferLocal && localIsReset) claimed = [];
+  else if (preferLocal && localLast >= cloudLast) claimed = localClaimed;
   else if (localLast > cloudLast) claimed = localClaimed;
   else claimed = [...new Set([...cloudClaimed, ...localClaimed])].sort((a, b) => a - b);
 
@@ -92,6 +102,7 @@ function getUserChallengeStatus(userName) {
   return { rawStreak, effectiveStreak, state, lastDate, claimed, best, wins, claimableMilestones, message };
 }
 
+
 function saveLocalChallengeState(userName, streak, lastDate, claimedArr, best, wins) {
   const uKey = userName.toLowerCase().trim();
   localStorage.setItem(`chal_streak_${uKey}`, String(streak));
@@ -113,7 +124,14 @@ function saveLocalChallengeState(userName, streak, lastDate, claimedArr, best, w
 
 function updateUserChallenge(userName) {
   if (!userName) return;
+  const uKey = userName.toLowerCase().trim();
   const todayStr = getTodayDateStr();
+  const u = (appData.users || []).find(x => x.name.toLowerCase().trim() === uKey);
+
+  const rawLocalLast = String(localStorage.getItem(`chal_last_${uKey}`) || '').trim();
+  const rawCloudLast = String((u && u.challengeLastDate) || '').trim();
+  if (rawLocalLast === ("RESET:" + todayStr) || rawCloudLast === ("RESET:" + todayStr)) return;
+
   const st = getUserChallengeStatus(userName);
   if (st.lastDate === todayStr) return;
 
@@ -190,7 +208,8 @@ function startNewChallengeCycle() {
   if (st.effectiveStreak < 30) return;
   if (!confirm("Chceš začít nové 30denní kolo výzvy od 0? (Tvůj rekord i počet dokončených výzev zůstanou uloženy!)")) return;
 
-  saveLocalChallengeState(currentUser.name, 0, '', [], st.best, st.wins);
+  const marker = "RESET:" + (st.lastDate || getTodayDateStr());
+  saveLocalChallengeState(currentUser.name, 0, marker, [], st.best, st.wins);
 
   try {
     const fd = new URLSearchParams();
