@@ -611,8 +611,7 @@ function drawSnake() {
       ctx.strokeStyle = "#00bcd4";
       ctx.lineWidth = 1;
     }
-    ctx.beginPath();
-    ctx.roundRect(px + 2, py + 2, snakeCellSize - 4, snakeCellSize - 4, 4);
+    snakeRoundRect(ctx, px + 2, py + 2, snakeCellSize - 4, snakeCellSize - 4, 4);
     ctx.fill();
     ctx.stroke();
 
@@ -631,8 +630,7 @@ function drawSnake() {
     ctx.save();
     if (idx === 0) {
       ctx.fillStyle = snakeShieldLetters > 0 ? "#38bdf8" : (isSnakeWaitingForInput ? "#86efac" : "#22c55e");
-      ctx.beginPath();
-      ctx.roundRect(px + 1, py + 1, snakeCellSize - 2, snakeCellSize - 2, 6);
+      snakeRoundRect(ctx, px + 1, py + 1, snakeCellSize - 2, snakeCellSize - 2, 6);
       ctx.fill();
 
       ctx.fillStyle = "#000000";
@@ -655,8 +653,7 @@ function drawSnake() {
       } else {
         ctx.fillStyle = idx % 2 === 0 ? "#16a34a" : "#15803d";
       }
-      ctx.beginPath();
-      ctx.roundRect(px + 2, py + 2, snakeCellSize - 4, snakeCellSize - 4, 4);
+      snakeRoundRect(ctx, px + 2, py + 2, snakeCellSize - 4, snakeCellSize - 4, 4);
       ctx.fill();
     }
     ctx.restore();
