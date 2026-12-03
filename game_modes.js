@@ -176,7 +176,14 @@ function buildScrambleDistractors(tokens, isWordMode, targetQuestion, poolItems,
         ? 'аоеинтрсвклмдпуябгзйчшщыэю'.split('')
         : 'eaositnrlduchmp'.split(''));
 
-    const uniqueChars = [...new Set([...poolChars, ...fallbackAlpha])].filter(ch => ch && ch.trim() && !tokenSet.has(ch));
+    const hasCapI = tokenSet.has('I');
+   const hasLowL = tokenSet.has('l');
+   const uniqueChars = [...new Set([...poolChars, ...fallbackAlpha])].filter(ch => {
+   if (!ch || !ch.trim() || tokenSet.has(ch)) return false;
+   if (hasCapI && ch === 'l') return false;
+   if (hasLowL && ch === 'I') return false;
+   return true;
+ });
     uniqueChars.sort(() => Math.random() - 0.5);
     return uniqueChars.slice(0, extraCount);
   }
