@@ -283,7 +283,7 @@ function checkTargetHit(slotIdx) {
   }
 }
 
-// Ovládání jako prak: natáhneš na opačnou stranu, pustíš a disk vyletí vpřed
+// Ovládání jako prak: natažení až k okraji, velký kontrast rychlosti a zásah až za středem pole
 function attachTargetDragHandlers() {
   const puck = document.getElementById("target-center-puck");
   const laserLine = document.getElementById("target-laser-line");
@@ -312,6 +312,24 @@ function attachTargetDragHandlers() {
     puck.style.zIndex = "20";
   };
 
+  const clampPullToArena = (rawDx, rawDy, arenaRect) => {
+    const cx = arenaRect.width / 2;
+    const cy = arenaRect.height / 2;
+    const pad = 26;
+    const maxX = Math.max(60, cx - pad);
+    const maxY = Math.max(60, cy - pad);
+
+    let scale = 1;
+    if (Math.abs(rawDx) > maxX) scale = Math.min(scale, maxX / Math.abs(rawDx));
+    if (Math.abs(rawDy) > maxY) scale = Math.min(scale, maxY / Math.abs(rawDy));
+
+    return {
+      dx: rawDx * scale,
+      dy: rawDy * scale,
+      maxRef: Math.max(60, Math.min(maxX, maxY))
+    };
+  };
+
   puck.onpointerdown = (e) => {
     if (isFlying) return;
     e.preventDefault();
@@ -328,17 +346,9 @@ function attachTargetDragHandlers() {
   puck.onpointermove = (e) => {
     if (!isDragging || isFlying) return;
     const arenaRect = arena.getBoundingClientRect();
-    const maxPull = Math.max(85, Math.min(arenaRect.width, arenaRect.height) * 0.34);
-
-    let dx = e.clientX - startX;
-    let dy = e.clientY - startY;
-    const rawDist = Math.hypot(dx, dy);
-    if (rawDist > maxPull) {
-      dx = (dx / rawDist) * maxPull;
-      dy = (dy / rawDist) * maxPull;
-    }
-    curDx = dx;
-    curDy = dy;
+    const clamped = clampPullToArena(e.clientX - startX, e.clientY - startY, arenaRect);
+    curDx = clamped.dx;
+    curDy = clamped.dy;
 
     const pullDist = Math.hypot(curDx, curDy);
     puck.style.transform = `translate(calc(-50% + ${curDx}px), calc(-50% + ${curDy}px)) scale(1.04)`;
@@ -395,16 +405,17 @@ function attachTargetDragHandlers() {
     }
 
     const arenaRect = arena.getBoundingClientRect();
-    const maxPull = Math.max(85, Math.min(arenaRect.width, arenaRect.height) * 0.34);
-    const pullRatio = Math.min(1, pullDist / maxPull);
-    const speed = 7 + pullRatio * 19; // Čím víc natáhneš, tím rychleji letí
+    const clamped = clampPullToArena(curDx, curDy, arenaRect);
+    const pullRatio = Math.min(1, pullDist / clamped.maxRef);
+
+    // Kvadratická křivka: malé natažení letí pomalu (~3 px/snímek), plné vystřelí bleskově (30 px/snímek)
+    const speed = 2.5 + Math.pow(pullRatio, 1.8) * 27.5;
     const ux = -curDx / pullDist;
     const uy = -curDy / pullDist;
 
     const cx = arenaRect.width / 2;
     const cy = arenaRect.height / 2;
 
-    // Předpočítáme polohy terčů uvnitř arény pro rychlou a přesnou detekci zásahu
     const targetBoxes = [];
     for (let i = 0; i < 8; i++) {
       const slotEl = document.getElementById(`target-slot-${i}`);
@@ -436,7 +447,7 @@ function attachTargetDragHandlers() {
       const dtScale = Math.min(2.5, Math.max(0.25, (now - lastTs) / 16.67));
       lastTs = now;
 
-      const subSteps = 3;
+      const subSteps = 4;
       const stepDist = (speed * dtScale) / subSteps;
 
       for (let s = 0; s < subSteps; s++) {
@@ -446,20 +457,24 @@ function attachTargetDragHandlers() {
         const px = cx + posX;
         const py = cy + posY;
 
-        for (let b = 0; b < targetBoxes.length; b++) {
-          const box = targetBoxes[b];
-          const closestX = Math.max(box.left, Math.min(px, box.right));
-          const closestY = Math.max(box.top, Math.min(py, box.bottom));
-          if (Math.hypot(px - closestX, py - closestY) <= hitRadius) {
-            isFlying = false;
-            targetFlightAnimId = null;
-            const prevWord = targetCurrent;
-            checkTargetHit(box.idx);
-            // Pokud šlo o chybu (hra pokračuje stejným slovem), vrátíme puk do středu
-            if (targetCurrent && targetCurrent === prevWord) {
-              resetPuckToCenter();
+        // Zásah je aktivní až ve chvíli, kdy puk přeletí přes střed herního pole (skalární součin >= 0)
+        const hasCrossedCenter = (posX * ux + posY * uy) >= 0;
+
+        if (hasCrossedCenter) {
+          for (let b = 0; b < targetBoxes.length; b++) {
+            const box = targetBoxes[b];
+            const closestX = Math.max(box.left, Math.min(px, box.right));
+            const closestY = Math.max(box.top, Math.min(py, box.bottom));
+            if (Math.hypot(px - closestX, py - closestY) <= hitRadius) {
+              isFlying = false;
+              targetFlightAnimId = null;
+              const prevWord = targetCurrent;
+              checkTargetHit(box.idx);
+              if (targetCurrent && targetCurrent === prevWord) {
+                resetPuckToCenter();
+              }
+              return;
             }
-            return;
           }
         }
 
