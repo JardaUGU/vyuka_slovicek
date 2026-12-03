@@ -17,9 +17,11 @@ let targetLastFinalTime = null;
 let targetIsNewRecord = false;
 let targetSavedSet = [];
 let targetLastSplitDiff = 0;
+let targetFlightAnimId = null;
 
 function stopTargetTimer() {
   if (targetTimerInt) { clearInterval(targetTimerInt); targetTimerInt = null; }
+  if (targetFlightAnimId) { cancelAnimationFrame(targetFlightAnimId); targetFlightAnimId = null; }
 }
 
 function getTargetRecordKey() {
@@ -281,82 +283,202 @@ function checkTargetHit(slotIdx) {
   }
 }
 
-// Přetahování s vykreslováním laserového paprsku (gumičky) ze středu
+// Ovládání jako prak: natáhneš na opačnou stranu, pustíš a disk vyletí vpřed
 function attachTargetDragHandlers() {
   const puck = document.getElementById("target-center-puck");
   const laserLine = document.getElementById("target-laser-line");
+  const pullLine = document.getElementById("target-pull-line");
+  const anchorDot = document.getElementById("target-anchor-dot");
   const arena = document.querySelector(".target-arena");
   if (!puck || !arena) return;
 
   let isDragging = false;
+  let isFlying = false;
   let startX = 0, startY = 0;
+  let curDx = 0, curDy = 0;
 
-  puck.onpointerdown = (e) => {
-    e.preventDefault();
-    isDragging = true;
-    startX = e.clientX;
-    startY = e.clientY;
-    puck.setPointerCapture(e.pointerId);
-    puck.style.transition = "none";
-    puck.style.zIndex = "100";
-    if (laserLine) laserLine.style.display = "block";
-  };
-
-  puck.onpointermove = (e) => {
-    if (!isDragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    puck.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.04)`;
-
-    // Aktualizace laserové čáry ze středu arény do středu puku
-    if (laserLine) {
-      const arenaRect = arena.getBoundingClientRect();
-      const cx = arenaRect.width / 2;
-      const cy = arenaRect.height / 2;
-      laserLine.setAttribute("x1", cx);
-      laserLine.setAttribute("y1", cy);
-      laserLine.setAttribute("x2", cx + dx);
-      laserLine.setAttribute("y2", cy + dy);
-    }
-
-    const puckRect = puck.getBoundingClientRect();
-    const puckCenterX = puckRect.left + puckRect.width / 2;
-    const puckCenterY = puckRect.top + puckRect.height / 2;
-    const coreHitRadius = 14; 
-
-    for (let i = 0; i < 8; i++) {
-      const slotEl = document.getElementById(`target-slot-${i}`);
-      if (!slotEl) continue;
-      const rect = slotEl.getBoundingClientRect();
-
-      const closestX = Math.max(rect.left + 4, Math.min(puckCenterX, rect.right - 4));
-      const closestY = Math.max(rect.top + 4, Math.min(puckCenterY, rect.bottom - 4));
-      const dist = Math.hypot(puckCenterX - closestX, puckCenterY - closestY);
-
-      if (dist <= coreHitRadius) {
-        isDragging = false;
-        try { puck.releasePointerCapture(e.pointerId); } catch(err) {}
-        if (laserLine) laserLine.style.display = "none";
-        
-        puck.style.transition = "transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
-        puck.style.transform = "translate(-50%, -50%) scale(1)";
-        puck.style.zIndex = "20";
-
-        checkTargetHit(i);
-        return;
-      }
-    }
-  };
-
-  const endDrag = () => {
-    if (!isDragging) return;
-    isDragging = false;
+  const hideGuides = () => {
     if (laserLine) laserLine.style.display = "none";
-    puck.style.transition = "transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
+    if (pullLine) pullLine.style.display = "none";
+    if (anchorDot) anchorDot.style.display = "none";
+  };
+
+  const resetPuckToCenter = () => {
+    isFlying = false;
+    if (targetFlightAnimId) { cancelAnimationFrame(targetFlightAnimId); targetFlightAnimId = null; }
+    hideGuides();
+    puck.style.transition = "transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
     puck.style.transform = "translate(-50%, -50%) scale(1)";
     puck.style.zIndex = "20";
   };
 
-  puck.onpointerup = endDrag;
-  puck.onpointercancel = endDrag;
+  puck.onpointerdown = (e) => {
+    if (isFlying) return;
+    e.preventDefault();
+    isDragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    curDx = 0;
+    curDy = 0;
+    try { puck.setPointerCapture(e.pointerId); } catch(err) {}
+    puck.style.transition = "none";
+    puck.style.zIndex = "100";
+  };
+
+  puck.onpointermove = (e) => {
+    if (!isDragging || isFlying) return;
+    const arenaRect = arena.getBoundingClientRect();
+    const maxPull = Math.max(85, Math.min(arenaRect.width, arenaRect.height) * 0.34);
+
+    let dx = e.clientX - startX;
+    let dy = e.clientY - startY;
+    const rawDist = Math.hypot(dx, dy);
+    if (rawDist > maxPull) {
+      dx = (dx / rawDist) * maxPull;
+      dy = (dy / rawDist) * maxPull;
+    }
+    curDx = dx;
+    curDy = dy;
+
+    const pullDist = Math.hypot(curDx, curDy);
+    puck.style.transform = `translate(calc(-50% + ${curDx}px), calc(-50% + ${curDy}px)) scale(1.04)`;
+
+    const cx = arenaRect.width / 2;
+    const cy = arenaRect.height / 2;
+    const px = cx + curDx;
+    const py = cy + curDy;
+
+    if (pullDist >= 8) {
+      if (anchorDot) {
+        anchorDot.setAttribute("cx", cx);
+        anchorDot.setAttribute("cy", cy);
+        anchorDot.style.display = "block";
+      }
+      if (pullLine) {
+        pullLine.setAttribute("x1", cx);
+        pullLine.setAttribute("y1", cy);
+        pullLine.setAttribute("x2", px);
+        pullLine.setAttribute("y2", py);
+        pullLine.style.display = "block";
+      }
+    } else {
+      if (pullLine) pullLine.style.display = "none";
+      if (anchorDot) anchorDot.style.display = "none";
+    }
+
+    if (laserLine) {
+      if (pullDist >= 18) {
+        const ux = -curDx / pullDist;
+        const uy = -curDy / pullDist;
+        const rayLen = Math.max(arenaRect.width, arenaRect.height);
+        laserLine.setAttribute("x1", px);
+        laserLine.setAttribute("y1", py);
+        laserLine.setAttribute("x2", px + ux * rayLen);
+        laserLine.setAttribute("y2", py + uy * rayLen);
+        laserLine.style.display = "block";
+      } else {
+        laserLine.style.display = "none";
+      }
+    }
+  };
+
+  puck.onpointerup = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    try { puck.releasePointerCapture(e.pointerId); } catch(err) {}
+    hideGuides();
+
+    const pullDist = Math.hypot(curDx, curDy);
+    if (pullDist < 18) {
+      resetPuckToCenter();
+      return;
+    }
+
+    const arenaRect = arena.getBoundingClientRect();
+    const maxPull = Math.max(85, Math.min(arenaRect.width, arenaRect.height) * 0.34);
+    const pullRatio = Math.min(1, pullDist / maxPull);
+    const speed = 7 + pullRatio * 19; // Čím víc natáhneš, tím rychleji letí
+    const ux = -curDx / pullDist;
+    const uy = -curDy / pullDist;
+
+    const cx = arenaRect.width / 2;
+    const cy = arenaRect.height / 2;
+
+    // Předpočítáme polohy terčů uvnitř arény pro rychlou a přesnou detekci zásahu
+    const targetBoxes = [];
+    for (let i = 0; i < 8; i++) {
+      const slotEl = document.getElementById(`target-slot-${i}`);
+      if (!slotEl) continue;
+      const r = slotEl.getBoundingClientRect();
+      targetBoxes.push({
+        idx: i,
+        left: r.left - arenaRect.left,
+        right: r.right - arenaRect.left,
+        top: r.top - arenaRect.top,
+        bottom: r.bottom - arenaRect.top
+      });
+    }
+
+    let posX = curDx;
+    let posY = curDy;
+    let lastTs = performance.now();
+    const hitRadius = 24;
+
+    isFlying = true;
+    puck.style.transition = "none";
+
+    const stepFlight = (now) => {
+      if (!isFlying || (typeof currentScreen !== "undefined" && currentScreen !== "PLAYING") || (typeof selectedGame !== "undefined" && selectedGame !== "TARGET")) {
+        targetFlightAnimId = null;
+        return;
+      }
+
+      const dtScale = Math.min(2.5, Math.max(0.25, (now - lastTs) / 16.67));
+      lastTs = now;
+
+      const subSteps = 3;
+      const stepDist = (speed * dtScale) / subSteps;
+
+      for (let s = 0; s < subSteps; s++) {
+        posX += ux * stepDist;
+        posY += uy * stepDist;
+
+        const px = cx + posX;
+        const py = cy + posY;
+
+        for (let b = 0; b < targetBoxes.length; b++) {
+          const box = targetBoxes[b];
+          const closestX = Math.max(box.left, Math.min(px, box.right));
+          const closestY = Math.max(box.top, Math.min(py, box.bottom));
+          if (Math.hypot(px - closestX, py - closestY) <= hitRadius) {
+            isFlying = false;
+            targetFlightAnimId = null;
+            const prevWord = targetCurrent;
+            checkTargetHit(box.idx);
+            // Pokud šlo o chybu (hra pokračuje stejným slovem), vrátíme puk do středu
+            if (targetCurrent && targetCurrent === prevWord) {
+              resetPuckToCenter();
+            }
+            return;
+          }
+        }
+
+        if (px < -25 || px > arenaRect.width + 25 || py < -25 || py > arenaRect.height + 25) {
+          resetPuckToCenter();
+          return;
+        }
+      }
+
+      puck.style.transform = `translate(calc(-50% + ${posX}px), calc(-50% + ${posY}px)) scale(0.96)`;
+      targetFlightAnimId = requestAnimationFrame(stepFlight);
+    };
+
+    targetFlightAnimId = requestAnimationFrame(stepFlight);
+  };
+
+  puck.onpointercancel = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    resetPuckToCenter();
+  };
 }
