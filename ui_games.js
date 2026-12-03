@@ -970,7 +970,9 @@ function _renderGameTarget(main) {
 
     <div class="target-arena">
       <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:15;">
-        <line id="target-laser-line" x1="50%" y1="50%" x2="50%" y2="50%" stroke="var(--col-yellow)" stroke-width="4" stroke-dasharray="6,6" stroke-linecap="round" style="display:none;opacity:0.85;" />
+        <line id="target-pull-line" x1="50%" y1="50%" x2="50%" y2="50%" stroke="var(--col-orange)" stroke-width="4" stroke-linecap="round" style="display:none;opacity:0.9;" />
+        <line id="target-laser-line" x1="50%" y1="50%" x2="50%" y2="50%" stroke="var(--col-yellow)" stroke-width="3" stroke-dasharray="7,6" stroke-linecap="round" style="display:none;opacity:0.85;" />
+        <circle id="target-anchor-dot" cx="50%" cy="50%" r="5" fill="var(--col-orange)" style="display:none;" />
       </svg>
 
       ${positions.map((pos, idx) => {
