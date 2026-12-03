@@ -108,11 +108,14 @@ function _renderGameScramble(main) {
   const isHebrew = (selectedSubject || '').toLowerCase().includes('hebr') || selectedSubject === 'HE';
   const w = vItems[typeof vCurrentWord !== 'undefined' ? vCurrentWord : 0];
   const totalWords = (typeof isAdaptiveBatchMode !== 'undefined' && isAdaptiveBatchMode && typeof adaptiveBatchIndices !== 'undefined' && adaptiveBatchIndices.length > 0) ? adaptiveBatchIndices.length : vItems.length;
-  const pct = Math.min(100, Math.round(((typeof scrambleSolvedCount !== 'undefined' ? scrambleSolvedCount : 0) / totalWords) * 100));
+  const solved = typeof scrambleSolvedCount !== 'undefined' ? scrambleSolvedCount : 0;
+  const isDone = typeof scrambleDone !== 'undefined' && scrambleDone;
+  const isAllFinished = typeof scrambleFinished !== 'undefined' && scrambleFinished;
+  const pct = Math.min(100, Math.round((solved / totalWords) * 100));
   const isHard = typeof scrambleIsHard !== 'undefined' && scrambleIsHard;
   const isHardModeOn = typeof scrambleHardMode !== 'undefined' && scrambleHardMode;
 
-  if ((typeof scrambleSolvedCount !== 'undefined' ? scrambleSolvedCount : 0) >= totalWords && (typeof scrambleDone !== 'undefined' && scrambleDone)) {
+  if (isAllFinished || (solved >= totalWords && !isDone)) {
     main.innerHTML = `
       <div style="text-align:center;padding:30px;">
         <h2 style="color:var(--col-green);font-size:28px;margin-bottom:10px;">SKLÁDÁNÍ DOKONČENO! 🎉</h2>
@@ -123,10 +126,18 @@ function _renderGameScramble(main) {
     return;
   }
 
+  const isLastWord = (solved >= totalWords && isDone);
+  const nextAction = isLastWord
+    ? `scrambleFinished = true; renderActiveGame();`
+    : `if(typeof initScramble==='function') { initScramble(); renderActiveGame(); }`;
+  const nextBtnLabel = isLastWord
+    ? ((typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake) ? 'CHYBA ➔ DOKONČIT SKLÁDÁNÍ 🎉' : 'SPRÁVNĚ! ➔ DOKONČIT SKLÁDÁNÍ 🎉')
+    : ((typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake) ? (isHard ? 'CHYBA ➔ DALŠÍ SLOVO' : 'DOKONČENO S CHYBOU ➔ DALŠÍ') : (isHard ? 'SPRÁVNĚ! ➔ DALŠÍ SLOVO' : 'SPRÁVNĚ! ➔ DALŠÍ SLOVO'));
+
   main.innerHTML = `
     <div class="bargraph-container">
       <div class="bargraph-header">
-        <span>Složeno: ${(typeof scrambleSolvedCount !== 'undefined' ? scrambleSolvedCount : 0)} z ${totalWords}</span>
+        <span>Složeno: ${solved} z ${totalWords}</span>
         <span>
           <button class="toggle-btn ${isHardModeOn ? 'on' : ''}" style="padding:2px 8px;font-size:11px;margin-right:6px;" onclick="if(typeof toggleScrambleHardMode==='function') toggleScrambleHardMode()">${isHardModeOn ? '🔥 Těžké' : 'Lehké'}</button>
           <span style="color:var(--col-yellow);">${pct} %</span>
@@ -137,12 +148,12 @@ function _renderGameScramble(main) {
     <div class="prompt-box" style="color:inherit;">Slož: <b>${w ? (typeof cleanCzechTranslation === 'function' ? cleanCzechTranslation(w.answer) : w.answer) : ''}</b></div>
 
     ${isHard ? `
-      <div class="hard-answer-box ${isHebrew ? 'hebrew-text' : ''} ${(typeof scrambleDone !== 'undefined' && scrambleDone) ? ((typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake) ? 'err' : 'ok') : ''}">
+      <div class="hard-answer-box ${isHebrew ? 'hebrew-text' : ''} ${isDone ? ((typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake) ? 'err' : 'ok') : ''}">
         ${(typeof scramblePlaced !== 'undefined' && scramblePlaced.length > 0)
           ? scramblePlaced.map((txt, pIdx) => `<div class="letter-tile ${(typeof scrambleIsWordMode !== 'undefined' && scrambleIsWordMode) ? 'word-tile' : ''} ${isHebrew ? 'hebrew' : ''} hard-chip-placed" onclick="if(typeof removeScramblePlaced==='function') removeScramblePlaced(${pIdx})">${txt}</div>`).join('')
           : `<span style="color:var(--col-text-muted);font-size:13px;font-family:Roboto,sans-serif;direction:ltr;">Klikej na kostičky níže (délka je skrytá)...</span>`}
       </div>
-      ${!(typeof scrambleDone !== 'undefined' && scrambleDone) ? `
+      ${!isDone ? `
         <div class="letters-row ${isHebrew ? 'hebrew-text' : ''}">
           ${(typeof scrambleTiles !== 'undefined' ? scrambleTiles : []).map((t, idx) => `<div class="letter-tile ${(typeof scrambleIsWordMode !== 'undefined' && scrambleIsWordMode) ? 'word-tile' : ''} ${isHebrew ? 'hebrew' : ''} ${t.used ? 'used' : ''}" onpointerdown="event.preventDefault(); if(typeof clickScrambleTile==='function') clickScrambleTile(${idx})">${t.text}</div>`).join('')}
         </div>
@@ -153,22 +164,22 @@ function _renderGameScramble(main) {
       ` : `
         ${(typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake && w) ? `<div style="text-align:center;color:var(--col-green);font-size:20px;font-weight:bold;margin:8px 0;" class="${isHebrew ? 'hebrew-text' : ''}">Správně: ${w.question.replace(/\s*\([^)]*\)/g, '').trim()}</div>` : ''}
         ${w && w.help ? `<div style="text-align:center;color:var(--col-active-tab);font-size:18px;margin-bottom:8px;font-weight:bold;">[ ${w.help} ]</div>` : ''}
-        <div class="action-btn ${(typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake) ? 'red' : 'green'}" onclick="if(typeof initScramble==='function') { initScramble(); renderActiveGame(); }">
-          ${(typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake) ? 'CHYBA ➔ DALŠÍ SLOVO' : 'SPRÁVNĚ! ➔ DALŠÍ SLOVO'}
+        <div class="action-btn ${(typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake) ? 'red' : 'green'}" onclick="${nextAction}">
+          ${nextBtnLabel}
         </div>
       `}
     ` : `
       <div class="slots-row ${isHebrew ? 'hebrew-text' : ''}">
         ${(typeof scrambleTiles !== 'undefined' ? scrambleTiles : []).map((t, i) => `<div class="letter-slot ${(typeof scrambleIsWordMode !== 'undefined' && scrambleIsWordMode) ? 'word-slot' : ''} ${i < (typeof scramblePlaced !== 'undefined' ? scramblePlaced.length : 0) ? 'filled' : ''}">${i < (typeof scramblePlaced !== 'undefined' ? scramblePlaced.length : 0) ? scramblePlaced[i] : '_'}</div>`).join('')}
       </div>
-      ${!(typeof scrambleDone !== 'undefined' && scrambleDone) ? `
+      ${!isDone ? `
         <div class="letters-row ${isHebrew ? 'hebrew-text' : ''}">
           ${(typeof scrambleTiles !== 'undefined' ? scrambleTiles : []).map((t, idx) => `<div class="letter-tile ${(typeof scrambleIsWordMode !== 'undefined' && scrambleIsWordMode) ? 'word-tile' : ''} ${isHebrew ? 'hebrew' : ''} ${t.used ? 'used' : ''} ${t.isWrong ? 'wrong-temporary' : ''}" onpointerdown="event.preventDefault(); if(typeof clickScrambleTile==='function') clickScrambleTile(${idx})">${t.text}</div>`).join('')}
         </div>
       ` : `
         ${w && w.help ? `<div style="text-align:center;color:var(--col-active-tab);font-size:18px;margin-bottom:8px;font-weight:bold;">[ ${w.help} ]</div>` : ''}
-        <div class="action-btn ${(typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake) ? 'red' : 'green'}" onclick="if(typeof initScramble==='function') { initScramble(); renderActiveGame(); }">
-          ${(typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake) ? 'DOKONČENO S CHYBOU ➔ DALŠÍ' : 'SPRÁVNĚ! ➔ DALŠÍ SLOVO'}
+        <div class="action-btn ${(typeof scrambleHadMistake !== 'undefined' && scrambleHadMistake) ? 'red' : 'green'}" onclick="${nextAction}">
+          ${nextBtnLabel}
         </div>
       `}
     `}
