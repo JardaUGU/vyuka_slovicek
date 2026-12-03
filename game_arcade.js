@@ -50,16 +50,26 @@ function startCampaignArcade(mode) {
   setScreen("PLAYING");
   spawnArcadeWord();
 }
-
+function getFilteredArcadeDeck(mode, isCampaign) {
+  const source = isCampaign ? campaignMinigamePool : getVocabItems();
+  let filtered = [];
+  if (mode === "TRANSLATE") {
+    filtered = source.filter(it => it.question.split(' ').length <= 2 && !it.question.includes('.'));
+  } else if (mode === "ARTICLES" || mode === "CLASSIC_DER_DIE_DAS") {
+    filtered = source.filter(it => /^(der|die|das)\s/i.test(it.question));
+  } else if (mode === "CLASSIC_A_AN") {
+    filtered = source.filter(it => /^(a|an)\s/i.test(it.question));
+  } else if (mode === "CLASSIC_I_Y") {
+    filtered = source.filter(it => it.question.includes('_'));
+  } else {
+    filtered = [...source];
+  }
+  return filtered.sort(() => Math.random() - 0.5);
+}
 function spawnArcadeWord() {
   if (arcadeLives <= 0) { arcadeState = "GAMEOVER"; stopArcadeLoop(); renderActiveGame(); return; }
   if (arcadeDeck.length === 0) {
-    if (isCampaignMinigame) {
-      arcadeDeck = [...campaignMinigamePool].sort(() => Math.random() - 0.5);
-      if (arcadeMode === "ARTICLES") arcadeDeck = arcadeDeck.filter(it => /^(der|die|das)\s/i.test(it.question));
-    } else {
-      arcadeDeck = [...getVocabItems()].sort(() => Math.random() - 0.5);
-    }
+    arcadeDeck = getFilteredArcadeDeck(arcadeMode, isCampaignMinigame);
   }
   arcadeCurrent = arcadeDeck.pop();
   arcadeY = 5;
