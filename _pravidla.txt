@@ -49,7 +49,7 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
 
 5.3. Výběr předmětu (SELECT_SUBJECT) & Advent (advent.js)
    - Žák vidí jen předměty své třídy (plus veřejné kampaně a na něj vázané cesty); dospělý (>= 90) vidí vše kromě cizích vázaných cest.
-   - Nahoře široká karta "Obchod, Mazlíčci & Truhla" (avatar, úroveň, celkové/týdenní XP, mince, 💎, zmrazení, skiny, mazlíčci).
+   - Nahoře široká karta "Obchod, Výzva, Mazlíčci" (avatar, úroveň, celkové/týdenní XP, mince, 💎, zmrazení, skiny, mazlíčci).
    - Od 24. 11. odpočet a 1.–31. 12. dlaždice "🎄 Adventní kalendář": 24 okének, 1 splněný denní limit = otevření právě 1 libovolného dosud neotevřeného okénka od 1 do dnešního dne (včetně zpětných za nesplněné dny).
 
 5.4. Obchod a Profil (SHOP), Truhla (CHEST), Mazlíčci (PETS), Šatník (AVATAR_SHOP)
@@ -62,7 +62,7 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
    - PLAYING: bargraf postupu, Pacer u SEQ/TARGET, .prompt-box:has(.audio-btn) má 46px odsazení po stranách.
 
 6. ARCHITEKTURA SOUBORŮ A SYNCHRONIZACE:
-   - main.js, ui_modals.js, economy_xp.js, streak.js, avatar.js, advent.js, chest.js, pet.js, api_sync.js, audio_tts.js, game_core.js, game_modes.js, game_math.js, game_snake.js, game_arcade.js, game_pexeso.js, game_target.js, game_campaign.js, game_story.js, ui_menus.js, ui_games.js (poslední dva načítané na konci index.html).
+   - main.js, ui_modals.js, economy_xp.js, streak.js, challenge.js, avatar.js, advent.js, chest.js, pet.js, api_sync.js, audio_tts.js, game_core.js, game_modes.js, game_math.js, game_snake.js, game_arcade.js, game_pexeso.js, game_target.js, game_campaign.js, game_story.js, ui_menus.js, ui_games.js (poslední dva načítané na konci index.html).
    - api_sync.js: při json.status === "error" nepřepisuje cache; obousměrně dosynchronizuje vyšší lokální XP přes sync_xp; synchronizuje čas, sérii, PIN, avatara, advent, truhlu a mazlíčky.
    - api_sync.js ukládá velkou cache appData (12 000+ úloh) do IndexedDB (vyuka_cache_db), nikoliv do 5MB localStorage (prevence QuotaExceededError na iPhone Safari), a pokrok v Pokrok odesílá dávkově přes batch_mastery s keepalive: true.
    - game_core.js: addReward() násobí XP bonusem série × lektvaru 2× XP × sytých mazlíčků, spouští onPetGoodAnswer() a posílá totalXp / weeklyXp s keepalive: true.
@@ -74,6 +74,6 @@ PRAVIDLA PRO ÚPRAVU KÓDU A CHOVÁNÍ APLIKACE
 
 8. STRUKTURA DAT V GOOGLE SHEETS (kod.gs):
    - doPost používá LockService.tryLock(25000).
-   - List "Uzivatele": Jmeno | Trida | DenniCilMinut | Streak | StreakLastDate | Zlataky | Item_Zmrazeni | Item_Krmivo | Start_... | dynamické sloupce přes ensureColumn (PIN, Skiny, AktivniSkin, MaxSnake, StreakFreezeDates, XP, WeeklyXP, WeeklyStart, AvatarItemy, AvatarVybava, Advent, AdventLastDate, VazaneCesty, Chest, ChestSavings, ChestLastTs, ChestBoosts, Pets, PetFreeFoodDate).
+   - List "Uzivatele": Jmeno | Trida | DenniCilMinut | Streak | StreakLastDate | Zlataky | Item_Zmrazeni | Item_Krmivo | Start_... |AdventEarned, AdventLastEarnedDate, ChallengeStreak, ChallengeLastDate, ChallengeClaimed, ChallengeBest, ChallengeWins dynamické sloupce přes ensureColumn (PIN, Skiny, AktivniSkin, MaxSnake, StreakFreezeDates, XP, WeeklyXP, WeeklyStart, AvatarItemy, AvatarVybava, Advent, AdventLastDate, VazaneCesty, Chest, ChestSavings, ChestLastTs, ChestBoosts, Pets, PetFreeFoodDate).
    - Desetinná čísla i datumy se zapisují s apostrofem ', aby je české Google Sheets neměnily na datum.
    - Listy předmětů čteny přes getDisplayValues(); volitelné vázání listu v buňce I1 (Student: Jmeno) nebo přes VazaneCesty v Uzivatele.
