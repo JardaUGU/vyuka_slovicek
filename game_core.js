@@ -3,6 +3,7 @@
  */
 
 function addReward(count = 1, section = "Lekce") {
+  if (typeof checkDateRollover === "function") checkDateRollover();
   if (!currentUser) return;
   currentUser.stars = (currentUser.stars || 0) + count;
   const xpInfo = (typeof getStreakXpInfo === "function") ? getStreakXpInfo(currentUser.name) : { multiplier: 1 };
@@ -11,7 +12,12 @@ function addReward(count = 1, section = "Lekce") {
   const xpGain = Math.max(1, Math.round(count * 10 * xpInfo.multiplier * potionMult * petMult));
 
   if (typeof addLocalXp === "function") addLocalXp(currentUser.name, xpGain);
-  if (typeof onPetGoodAnswer === "function") onPetGoodAnswer();
+  if (typeof showFloatingPoint === "function") showFloatingPoint(`+${xpGain} XP ⚡`);
+
+  const hidePetBubbleGames = ["SNAKE", "ARCADE", "TARGET", "PEXESO", "SEQ", "PROCEDURAL_MATH"];
+  if (typeof onPetGoodAnswer === "function" && !hidePetBubbleGames.includes(selectedGame)) {
+    onPetGoodAnswer();
+  }
 
   localStorage.setItem("cur_user", JSON.stringify(currentUser));
   if (typeof updateFooter === 'function') updateFooter();
@@ -25,6 +31,7 @@ function addReward(count = 1, section = "Lekce") {
       fd.append("section", section);
       fd.append("stars", count);
       fd.append("xp", xpGain);
+      fd.append("clientDate", getTodayDateStr());
       if (typeof getUserXp === "function") fd.append("totalXp", getUserXp(currentUser.name));
       if (typeof getUserWeeklyXp === "function") fd.append("weeklyXp", getUserWeeklyXp(currentUser.name));
       if (typeof getMondayDateStrClient === "function") fd.append("weeklyStart", getMondayDateStrClient());

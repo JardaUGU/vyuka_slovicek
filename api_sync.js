@@ -324,7 +324,9 @@ function syncAllUsersChestFromCloud(usersArr) {
     if (!u || !u.name) return;
     const uKey = u.name.toLowerCase().trim();
     const lastWrite = Number(localStorage.getItem(`chest_write_ts_${uKey}`) || 0);
-    if (Date.now() - lastWrite < 15000) {
+let hasPendingChest = false;
+try { hasPendingChest = (JSON.parse(localStorage.getItem(`pending_chest_${uKey}`) || '[]')).length > 0; } catch(e) {}
+if (hasPendingChest || Date.now() - lastWrite < 30000) {
       const lInv = localStorage.getItem(`chest_inv_${uKey}`);
       const lSav = localStorage.getItem(`chest_sav_${uKey}`);
       const lTs = localStorage.getItem(`chest_last_ts_${uKey}`);
@@ -391,6 +393,12 @@ async function loadData() {
 
 async function syncDataQuietly() {
   try {
+    if (typeof checkDateRollover === "function") checkDateRollover();
+    if (currentUser) {
+      if (typeof flushPendingCoins === "function") flushPendingCoins(currentUser.name);
+      if (typeof flushPendingChestActions === "function") flushPendingChestActions(currentUser.name);
+    }
+
     const res = await fetch(API_URL + '?t=' + Date.now() + '&clientDate=' + getTodayDateStr());
     const json = await res.json();
 
@@ -418,9 +426,11 @@ async function syncDataQuietly() {
       if (currentUser && appData.users) {
         const foundU = appData.users.find(u => u.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim());
         if (foundU) {
+          const pendingC = (typeof getPendingCoinsDelta === "function") ? getPendingCoinsDelta(currentUser.name) : 0;
+          foundU.coins = Math.max(0, Number(foundU.coins || 0) + pendingC);
           currentUser.targetMinutes = foundU.targetMinutes || 15;
           currentUser.grade = parseInt(foundU.grade) || 2;
-          currentUser.coins = Number(foundU.coins || 0);
+          currentUser.coins = foundU.coins;
           currentUser.inventory = foundU.inventory || {};
           currentUser.xp = Number(foundU.xp || 0);
           currentUser.weeklyXp = Number(foundU.weeklyXp || 0);
@@ -439,6 +449,12 @@ async function syncDataQuietly() {
 }
 
 async function syncData() {
+  if (typeof checkDateRollover === "function") checkDateRollover();
+  if (currentUser) {
+    if (typeof flushPendingCoins === "function") flushPendingCoins(currentUser.name);
+    if (typeof flushPendingChestActions === "function") flushPendingChestActions(currentUser.name);
+  }
+
   const statusEl = document.getElementById("footer-status");
   if (statusEl) statusEl.innerText = "Stahuji...";
   try {
@@ -470,7 +486,9 @@ async function syncData() {
       if (currentUser && appData.users) {
         const foundU = appData.users.find(u => u.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim());
         if (foundU) {
-          currentUser.coins = Number(foundU.coins || 0);
+          const pendingC = (typeof getPendingCoinsDelta === "function") ? getPendingCoinsDelta(currentUser.name) : 0;
+          foundU.coins = Math.max(0, Number(foundU.coins || 0) + pendingC);
+          currentUser.coins = foundU.coins;
           currentUser.inventory = foundU.inventory || {};
           currentUser.xp = Number(foundU.xp || 0);
           currentUser.weeklyXp = Number(foundU.weeklyXp || 0);
@@ -488,6 +506,7 @@ async function syncData() {
 }
 
 function sendTimeHeartbeatToGoogle() {
+  if (typeof checkDateRollover === "function") checkDateRollover();
   if (!currentUser || todaySecondsStudied <= 0) return;
   try {
     const fd = new URLSearchParams();
@@ -531,7 +550,11 @@ document.addEventListener("visibilitychange", () => {
     flushPendingMasteryToGoogle();
     sendTimeHeartbeatToGoogle();
   } else if (document.visibilityState === "visible") {
-    checkDateRollover();
-    syncDataQuietly();
+  checkDateRollover();
+  if (currentUser) {
+    if (typeof flushPendingCoins === "function") flushPendingCoins(currentUser.name);
+    if (typeof flushPendingChestActions === "function") flushPendingChestActions(currentUser.name);
   }
+  syncDataQuietly();
+}
 });

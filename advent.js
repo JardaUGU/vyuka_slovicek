@@ -223,9 +223,8 @@ function renderAdventScreen(main, bSubj, bGroup) {
     statusBanner = `🎄 Adventní kalendář se odemkne <b>1. prosince</b> (zbývá ${daysLeft} ${daysLeft === 1 ? 'den' : (daysLeft < 5 ? 'dny' : 'dní')}).`;
   } else if (st.days.length >= 24) {
     statusBanner = `🎉 <b>Máš otevřený celý Adventní kalendář (24 / 24)!</b> Veselé Vánoce! 🎄`;
-  } else if (available > 0) {
-    const word = available === 1 ? '1 okénko' : (available < 5 ? `${available} okénka` : `${available} okének`);
-    statusBanner = `🎁 <b>Máš k otevření ${word}!</b> Najdi dnešní (nebo minulé) číslo a klikni na něj.`;
+  } else if (typeof isUserTodayLimitDone === "function" && isUserTodayLimitDone(currentUser.name)) {
+    statusBanner = `✅ Dnešní limit splněn (${spentMin}/${targetMin} min) a dnešní okénko už máš otevřené (${st.days.length}/24). Další se odemkne zítra!`;
   } else {
     statusBanner = `⏳ Splň dnes <b>${targetMin} min</b> studia (máš ${spentMin}/${targetMin} min) a získáš další okénko (${st.days.length}/24).`;
   }

@@ -37,6 +37,44 @@ let lastUserActivityTime = Date.now();
 let isTimerPaused = false;
 let lastCloudSyncSec = 0;
 let previewingSkin = null;
+let selectedMultiGroups = new Set();
+
+function toggleMultiGroupByIdx(idx, e) {
+  if (e) e.stopPropagation();
+  const list = window._currentGroupsList || [];
+  const grp = list[idx];
+  if (!grp) return;
+  if (selectedMultiGroups.has(grp.name)) selectedMultiGroups.delete(grp.name);
+  else selectedMultiGroups.add(grp.name);
+  if (typeof renderScreen === "function") renderScreen();
+}
+
+function clearMultiGroups() {
+  selectedMultiGroups.clear();
+  if (typeof renderScreen === "function") renderScreen();
+}
+
+function startMultiGroupSelection(openGameMenu = false) {
+  if (selectedMultiGroups.size === 0) return;
+  const chosen = Array.from(selectedMultiGroups);
+  if (chosen.length === 1) {
+    chooseGroup(chosen[0]);
+    if (!openGameMenu && typeof startSmartMix === "function") startSmartMix();
+    return;
+  }
+  const userG = parseInt(currentUser.grade) || 2;
+  activeItems = (appData.items || []).filter(it =>
+    it.subject === selectedSubject &&
+    isItemAllowedForGrade(it, userG) &&
+    selectedMultiGroups.has(viewMode === "LESSONS" ? it.lesson : it.topic)
+  );
+  selectedGroupKey = `Mix (${chosen.length}×)`;
+  if (openGameMenu) {
+    setScreen("SELECT_GAME");
+  } else if (typeof startSmartMix === "function") {
+    startSmartMix();
+  }
+}
 
 function setUserPIN() {
   if (!currentUser) return;
@@ -298,6 +336,7 @@ function completeSelectUser(name, grade, targetMinutes) {
 }
 
 function chooseSubject(subj) {
+  selectedMultiGroups.clear()
   selectedSubject = subj; const userG = parseInt(currentUser.grade) || 2;
   activeItems = (appData.items || []).filter(it => it.subject === selectedSubject && isItemAllowedForGrade(it, userG));
   const sLow = selectedSubject.toLowerCase();

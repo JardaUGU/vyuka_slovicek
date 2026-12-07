@@ -86,6 +86,15 @@ function spawnArcadeWord() {
     arcadeCurrentOptions = [arcadeCurrent.question, ...uniqueWrong].sort(() => Math.random() - 0.5);
   }
   renderActiveGame();
+  const el = document.getElementById("arcade-falling-elem");
+  const pf = document.getElementById("arcade-field");
+  if (el && pf && pf.clientWidth > 0) {
+    const halfW = el.offsetWidth / 2;
+    const minCenter = Math.min(pf.clientWidth / 2, halfW + 8);
+    const maxCenter = Math.max(pf.clientWidth / 2, pf.clientWidth - halfW - 8);
+    const targetPx = (arcadeX / 100) * pf.clientWidth;
+    el.style.left = Math.max(minCenter, Math.min(maxCenter, targetPx)) + "px";
+  }
   runArcadeLoop();
 }
 

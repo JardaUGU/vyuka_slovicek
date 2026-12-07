@@ -93,10 +93,10 @@ function _prepareTextForTTS(text, targetLang) {
   const regexAdonaj = /\u05D9[\u0591-\u05C7]*\u05D4[\u0591-\u05C7]*\u05D5[\u0591-\u05C7]*\u05D4/g;
   toSpeak = toSpeak.replace(regexLadonaj, 'לַאדֹנָי').replace(regexAdonaj, 'אֲדֹנָי');
   if (targetLang === 'he-IL') {
-    // 1) Koncové souhláskové waw po a/á bez jodu (např. יַחְדָּו, עָנָו, צַו, קַו) -> zdvojí na וו, aby se četlo jako V
+    // 1) Koncové souhláskové waw po a/á bez jodu (např. יַחְדָּו, עָנָו, צַו, קַו) -> וו
     toSpeak = toSpeak.replace(/([^\u05D9\u05D5][\u05B7\u05B8])\u05D5(?=\s|$|[.,!?;:"'״׳])/g, '$1\u05D5\u05D5');
-    // 2) Souhláskové waw uprostřed slova se samohláskou/šva (\u05B0-\u05B8, ne holam \u05B9 ani samotný šuruk) -> וו (např. מִצְווָה, תִּקְווָה)
-    toSpeak = toSpeak.replace(/([\u05D0-\u05D4\u05D6-\u05EA][\u0591-\u05C7]*)\u05D5(\u05BC?[\u05B0-\u05B8])(?!\u05D5)/g, '$1\u05D5\u05D5$2');
+    // 2) Souhláskové waw uprostřed slova se samohláskou/šva (\u05B0-\u05B8) - odstraní případný dageš \u05BC a zdvojí na וו (opraví שִׁוַּתִי / צִוָּה)
+    toSpeak = toSpeak.replace(/([\u05D0-\u05D4\u05D6-\u05EA][\u0591-\u05C7]*)\u05D5(?:\u05BC([\u05B0-\u05B8])|([\u05B0-\u05B8])\u05BC?)(?!\u05D5)/g, '$1\u05D5\u05D5$2$3');
   }
   toSpeak = toSpeak.replace(/l'?(jahve|jahveh|yahweh|yahwe|jehova|jhvh|yhwh|jhwh|jvhv)/gi, "Ladonaj");
   toSpeak = toSpeak.replace(/(jahve|jahveh|yahweh|yahwe|jehova|jhvh|yhwh|jhwh|jvhv)/gi, "Adonaj");

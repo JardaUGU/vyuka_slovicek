@@ -273,7 +273,7 @@ function _renderGamePexeso(main) {
       <div style="text-align:center;padding:30px;">
         <h2 style="color:var(--col-green);">TRÉNINK DOKONČEN! 🎉</h2>
         <p style="font-size:18px;color:inherit;margin:10px 0;">Pexeso zvládnuto za <b>${typeof pexesoAttempts !== 'undefined' ? pexesoAttempts : 0} pokusů</b>.</p>
-        <div class="action-btn green" onclick="if(typeof finishCampaign==='function') finishCampaign(${campaignMinigameCoins + ((typeof pexesoAttempts !== 'undefined' ? pexesoAttempts : 0) <= 12 ? 3 : ((typeof pexesoAttempts !== 'undefined' ? pexesoAttempts : 0) <= 16 ? 2 : 1))})">DOKONČIT A ZPĚT</div>
+        <div class="action-btn green" onclick="if(typeof finishCampaign==='function') finishCampaign(${campaignMinigameCoins + ((typeof pexesoAttempts !== 'undefined' ? pexesoAttempts : 0) <= 14 ? 3 : ((typeof pexesoAttempts !== 'undefined' ? pexesoAttempts : 0) <= 19 ? 2 : 1))})">DOKONČIT A ZPĚT</div>
       </div>
     ` : `
       <div style="text-align:center;padding:30px;">

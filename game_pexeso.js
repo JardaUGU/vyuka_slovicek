@@ -44,7 +44,7 @@ function startPexesoFromAdaptiveBatch() {
 
 function startCampaignPexeso() {
   isCampaignMinigame = true;
-  pexesoPairCount = 6;
+  pexesoPairCount = 8;
   selectedGame = "PEXESO";
   let uniquePool = [];
   let seen = new Set();

@@ -185,8 +185,8 @@ footer { height: 32px; background-color: var(--col-card); border-top: 1px solid 
 .arcade-top-bar { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: rgba(11, 21, 40, 0.85); color: #ffffff; border-bottom: 1px solid var(--col-card-border); font-size: 14px; font-weight: bold; z-index: 10; }
 .arcade-playfield { flex: 1; position: relative; overflow: hidden; width: 100%; }
 .arcade-danger-line { position: absolute; bottom: 0; left: 0; right: 0; height: 6px; background: repeating-linear-gradient(45deg, #ef4444, #ef4444 10px, #7f1d1d 10px, #7f1d1d 20px); opacity: 0.8; }
-.falling-item { position: absolute; transform: translateX(-50%); background: var(--col-card); border: 1.5px solid var(--col-active-tab); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); border-radius: 6px; padding: 1px 7px; text-align: center; white-space: nowrap !important; pointer-events: none; transition: transform 0.15s, background-color 0.15s; }
-.falling-main-word { font-size: 24px; line-height: 1.05; font-weight: bold; color: var(--col-text); margin: 0; padding: 0; }
+.falling-item { position: absolute; transform: translateX(-50%); max-width: calc(100% - 16px); background: var(--col-card); border: 1.5px solid var(--col-active-tab); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); border-radius: 6px; padding: 4px 10px; text-align: center; white-space: normal; word-break: break-word; pointer-events: none; transition: transform 0.15s, background-color 0.15s; }
+.falling-main-word { font-size: clamp(16px, 5vw, 23px); line-height: 1.15; font-weight: bold; color: var(--col-text); margin: 0; padding: 0; }
 .falling-sub-word { font-size: 11px; line-height: 1.05; color: var(--col-yellow); margin: 1px 0 0 0; padding: 0; }
 .falling-item.hit { background-color: var(--col-green) !important; border-color: #ffffff !important; transform: translateX(-50%) scale(1.15) !important; }
 .falling-item.hit .falling-main-word, .falling-item.hit .falling-sub-word { color: var(--col-on-green) !important; }
@@ -482,4 +482,77 @@ footer { height: 32px; background-color: var(--col-card); border-top: 1px solid 
   cursor: pointer;
   box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
   animation: pulseAdvent 1.2s infinite alternate;
+}
+/* =========================================================
+   KRÁLOVSKÁ HOSTINA (ANIMACE MAZLÍČKŮ)
+   ========================================================= */
+.feast-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 9800;
+  backdrop-filter: blur(4px);
+  animation: feastFadeIn 0.25s ease-out;
+}
+.feast-card {
+  width: 100%;
+  max-width: 440px;
+  background: linear-gradient(160deg, #064e3b, #1e1b4b);
+  border: 2.5px solid var(--col-yellow);
+  border-radius: 18px;
+  padding: 18px 14px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
+}
+.feast-treats-row {
+  font-size: 24px;
+  margin-bottom: 8px;
+  animation: feastFloat 1.6s ease-in-out infinite alternate;
+}
+.feast-pets-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+.feast-pet-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 92px;
+  animation: feastBounce 0.65s ease-in-out infinite alternate;
+}
+.feast-pet-bubble {
+  background: #fef9c3;
+  color: #1e293b;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 4px 8px;
+  border-radius: 10px;
+  margin-bottom: 5px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+.feast-pet-name {
+  font-size: 12px;
+  font-weight: bold;
+  color: #ffffff;
+  margin-top: 3px;
+}
+@keyframes feastFadeIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes feastBounce {
+  from { transform: translateY(0); }
+  to { transform: translateY(-9px); }
+}
+@keyframes feastFloat {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(-4px) scale(1.06); }
 }
