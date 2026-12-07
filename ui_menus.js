@@ -505,19 +505,49 @@ function _renderSelectGroup(main, bSubj, bGroup) {
       groupsMap[k].count++; groupsMap[k].raw.push(it);
     });
 
+    const groupsArr = Object.values(groupsMap);
+    window._currentGroupsList = groupsArr;
+
+    let selectedTotalItems = 0;
+    if (typeof selectedMultiGroups !== "undefined" && selectedMultiGroups.size > 0) {
+      groupsArr.forEach(g => {
+        if (selectedMultiGroups.has(g.name)) selectedTotalItems += g.count;
+      });
+    }
+
     html += `
       <h2 style="font-size:18px;margin-bottom:10px;text-align:center;color:var(--col-yellow);">${selectedSubject === "Matematika" ? "Úlohy a testy z tabulky:" : "Výběr lekce / tématu:"}</h2>
       <div class="filter-bar">
-        <button class="toggle-btn ${typeof viewMode !== 'undefined' && viewMode === 'LESSONS' ? 'on' : ''}" onclick="if(typeof viewMode !== 'undefined') { viewMode='LESSONS'; renderScreen(); }">Lekce</button>
-        <button class="toggle-btn ${typeof viewMode !== 'undefined' && viewMode === 'TOPICS' ? 'on' : ''}" onclick="if(typeof viewMode !== 'undefined') { viewMode='TOPICS'; renderScreen(); }">Témata</button>
+        <button class="toggle-btn ${typeof viewMode !== 'undefined' && viewMode === 'LESSONS' ? 'on' : ''}" onclick="if(typeof viewMode !== 'undefined') { viewMode='LESSONS'; if(typeof selectedMultiGroups!=='undefined') selectedMultiGroups.clear(); renderScreen(); }">Lekce</button>
+        <button class="toggle-btn ${typeof viewMode !== 'undefined' && viewMode === 'TOPICS' ? 'on' : ''}" onclick="if(typeof viewMode !== 'undefined') { viewMode='TOPICS'; if(typeof selectedMultiGroups!=='undefined') selectedMultiGroups.clear(); renderScreen(); }">Témata</button>
       </div>
+      ${(typeof selectedMultiGroups !== "undefined" && selectedMultiGroups.size > 0) ? `
+        <div style="background:var(--col-card); border:2px solid #8b5cf6; border-radius:12px; padding:10px; margin-bottom:12px;">
+          <div class="action-btn" style="margin-top:0; background:linear-gradient(135deg, #8b5cf6, #3b82f6); border-color:#c4b5fd; font-size:16px; padding:12px;" onclick="startMultiGroupSelection(false)">
+            🧠 SPUSTIT CHYTROU LEKCI (${selectedMultiGroups.size}× · ${selectedTotalItems} úloh)
+          </div>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button class="toggle-btn on" style="flex:1; padding:7px; font-size:13px;" onclick="startMultiGroupSelection(true)">🎮 Ostatní hry z výběru</button>
+            <button class="toggle-btn" style="padding:7px 12px; font-size:13px;" onclick="clearMultiGroups()">✕ Zrušit</button>
+          </div>
+        </div>
+      ` : ''}
       <div style="display:flex;flex-direction:column;gap:8px;">
-        ${Object.values(groupsMap).map(g => {
+        ${groupsArr.map((g, idx) => {
           const mPct = (typeof getGroupMasteryPercent === "function") ? getGroupMasteryPercent(g.raw, selectedSubject) : 0;
+          const isChecked = (typeof selectedMultiGroups !== "undefined" && selectedMultiGroups.has(g.name));
           return `
-            <div class="tile" style="flex-direction:column;align-items:stretch;padding:12px;" onclick="if(typeof chooseGroup==='function') chooseGroup('${g.name.replace(/'/g, "\\'")}')">
-              <div style="display:flex;justify-content:space-between;"><h2>${g.name}</h2><span style="color:var(--col-active-tab);">${g.count} úloh</span></div>
-              <div class="bargraph-track" style="height:6px;margin-top:6px;"><div class="bargraph-fill" style="width:${mPct}%;"></div></div>
+            <div class="tile" style="flex-direction:row;align-items:center;gap:10px;padding:10px 12px;${isChecked ? 'border-color:#8b5cf6;box-shadow:0 0 8px rgba(139,92,246,0.35);' : ''}" onclick="if(typeof chooseGroup==='function') chooseGroup(window._currentGroupsList[${idx}].name)">
+              <button type="button" class="toggle-btn ${isChecked ? 'on' : ''}" style="width:32px;height:32px;padding:0;font-size:17px;flex-shrink:0;border-radius:8px;display:flex;align-items:center;justify-content:center;" onclick="toggleMultiGroupByIdx(${idx}, event)" title="Přidat do chytré lekce">
+                ${isChecked ? '✓' : ''}
+              </button>
+              <div style="flex:1;min-width:0;text-align:left;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <h2 style="margin-bottom:0;overflow:hidden;text-overflow:ellipsis;">${g.name}</h2>
+                  <span style="color:var(--col-active-tab);font-size:13px;white-space:nowrap;">${g.count} úloh</span>
+                </div>
+                <div class="bargraph-track" style="height:6px;margin-top:6px;"><div class="bargraph-fill" style="width:${mPct}%;"></div></div>
+              </div>
             </div>
           `;
         }).join('')}
