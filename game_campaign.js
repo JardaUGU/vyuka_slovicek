@@ -758,9 +758,13 @@ function launchCampaignMinigame() {
 }
 
 function finishCampaign(bonusCoins) {
-  if (typeof cashOutSnakeLessonHearts === "function") cashOutSnakeLessonHearts();
-  if (bonusCoins > 0) {
-    addCoins(currentUser.name, bonusCoins);
+  let totalCoins = Number(bonusCoins) || 0;
+  if (typeof snakeLessonHearts !== "undefined" && snakeLessonHearts > 0) {
+    totalCoins += snakeLessonHearts;
+    snakeLessonHearts = 0;
+  }
+  if (totalCoins > 0 && typeof currentUser !== "undefined" && currentUser && typeof addCoins === "function") {
+    addCoins(currentUser.name, totalCoins);
   }
 
   const sLow = (selectedSubject || "").toLowerCase();
