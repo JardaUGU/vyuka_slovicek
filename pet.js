@@ -688,3 +688,55 @@ function renderPetsScreen(main, bSubj, bGroup) {
     </div>
   `;
 }
+
+function showRoyalFeastAnimation(userName) {
+  const prev = document.getElementById("royal-feast-overlay");
+  if (prev) prev.remove();
+
+  const pets = getUserPets(userName);
+  if (pets.length === 0) return;
+
+  const thanksLines = [
+    "Mňam! Děkuju!",
+    "To byla hostina!",
+    "Jsem plný energie!",
+    "Nejlepší páníček!",
+    "Máme +XP bonus!",
+    "Díky, jdeme se učit!"
+  ];
+
+  if (typeof sndFanfare === "function") sndFanfare();
+  if (typeof playPetSound === "function") {
+    pets.slice(0, 3).forEach((p, i) => {
+      setTimeout(() => playPetSound(p.type), 260 + i * 220);
+    });
+  }
+
+  const overlay = document.createElement("div");
+  overlay.id = "royal-feast-overlay";
+  overlay.className = "feast-modal-backdrop";
+  overlay.onclick = () => overlay.remove();
+
+  const petsHtml = pets.map((p, idx) => `
+    <div class="feast-pet-item" style="animation-delay:${(idx * 0.14).toFixed(2)}s;">
+      <div class="feast-pet-bubble">${thanksLines[idx % thanksLines.length]}</div>
+      <div>${renderPetIcon(p.type, 58)}</div>
+      <div class="feast-pet-name">${p.name}</div>
+    </div>
+  `).join('');
+
+  overlay.innerHTML = `
+    <div class="feast-card" onclick="event.stopPropagation()">
+      <div class="feast-treats-row">🍖 &nbsp; 🐟 &nbsp; 🍎 &nbsp; 🥕 &nbsp; 🧀 &nbsp; ✨</div>
+      <h2 style="color:var(--col-yellow); font-size:22px; margin-bottom:4px;">👑 Královská hostina!</h2>
+      <p style="font-size:13px; color:#bbf7d0; margin-bottom:14px;">Všechna tvá zvířátka jsou nasycená na 100 % maxima!</p>
+      <div class="feast-pets-grid">
+        ${petsHtml}
+      </div>
+      <button class="action-btn green" style="width:100%; margin-top:14px; font-size:16px;" onclick="document.getElementById('royal-feast-overlay').remove()">
+        Není zač! 🐾
+      </button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
