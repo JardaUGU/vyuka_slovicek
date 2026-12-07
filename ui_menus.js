@@ -858,7 +858,9 @@ function renderXpLevelCard(userName) {
 
   const bonusText = stXp.bonusPct > 0
     ? `🔥 Bonus série (${stXp.streak} d.): <b style="color:var(--col-green);">+${stXp.bonusPct} % XP</b>`
-    : `🔥 Tip: Udrž sérii 3 dny v kuse a získej <b>+15 % XP</b> navíc!`;
+    : `🔥 Série 3+ dní = <b>+15 až +50 % XP</b> navíc`;
+
+  const formulaHint = `<div style="font-size:10px; color:var(--col-text-muted); margin-top:4px; text-align:center;">💡 Správná odpověď = 10 XP × série × sytí mazlíčci × lektvar 2× XP</div>`;
 
   return `
     <div style="background:var(--col-card); border:1px solid var(--col-card-border); border-radius:12px; padding:12px; margin-bottom:15px;">
