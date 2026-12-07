@@ -393,6 +393,12 @@ async function loadData() {
 
 async function syncDataQuietly() {
   try {
+    if (typeof checkDateRollover === "function") checkDateRollover();
+    if (currentUser) {
+      if (typeof flushPendingCoins === "function") flushPendingCoins(currentUser.name);
+      if (typeof flushPendingChestActions === "function") flushPendingChestActions(currentUser.name);
+    }
+
     const res = await fetch(API_URL + '?t=' + Date.now() + '&clientDate=' + getTodayDateStr());
     const json = await res.json();
 
@@ -420,9 +426,11 @@ async function syncDataQuietly() {
       if (currentUser && appData.users) {
         const foundU = appData.users.find(u => u.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim());
         if (foundU) {
+          const pendingC = (typeof getPendingCoinsDelta === "function") ? getPendingCoinsDelta(currentUser.name) : 0;
+          foundU.coins = Math.max(0, Number(foundU.coins || 0) + pendingC);
           currentUser.targetMinutes = foundU.targetMinutes || 15;
           currentUser.grade = parseInt(foundU.grade) || 2;
-          currentUser.coins = Number(foundU.coins || 0);
+          currentUser.coins = foundU.coins;
           currentUser.inventory = foundU.inventory || {};
           currentUser.xp = Number(foundU.xp || 0);
           currentUser.weeklyXp = Number(foundU.weeklyXp || 0);
@@ -441,6 +449,12 @@ async function syncDataQuietly() {
 }
 
 async function syncData() {
+  if (typeof checkDateRollover === "function") checkDateRollover();
+  if (currentUser) {
+    if (typeof flushPendingCoins === "function") flushPendingCoins(currentUser.name);
+    if (typeof flushPendingChestActions === "function") flushPendingChestActions(currentUser.name);
+  }
+
   const statusEl = document.getElementById("footer-status");
   if (statusEl) statusEl.innerText = "Stahuji...";
   try {
@@ -472,7 +486,9 @@ async function syncData() {
       if (currentUser && appData.users) {
         const foundU = appData.users.find(u => u.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim());
         if (foundU) {
-          currentUser.coins = Number(foundU.coins || 0);
+          const pendingC = (typeof getPendingCoinsDelta === "function") ? getPendingCoinsDelta(currentUser.name) : 0;
+          foundU.coins = Math.max(0, Number(foundU.coins || 0) + pendingC);
+          currentUser.coins = foundU.coins;
           currentUser.inventory = foundU.inventory || {};
           currentUser.xp = Number(foundU.xp || 0);
           currentUser.weeklyXp = Number(foundU.weeklyXp || 0);
@@ -490,6 +506,7 @@ async function syncData() {
 }
 
 function sendTimeHeartbeatToGoogle() {
+  if (typeof checkDateRollover === "function") checkDateRollover();
   if (!currentUser || todaySecondsStudied <= 0) return;
   try {
     const fd = new URLSearchParams();
