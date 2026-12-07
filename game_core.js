@@ -11,7 +11,12 @@ function addReward(count = 1, section = "Lekce") {
   const xpGain = Math.max(1, Math.round(count * 10 * xpInfo.multiplier * potionMult * petMult));
 
   if (typeof addLocalXp === "function") addLocalXp(currentUser.name, xpGain);
-  if (typeof onPetGoodAnswer === "function") onPetGoodAnswer();
+  if (typeof showFloatingPoint === "function") showFloatingPoint(`+${xpGain} XP ⚡`);
+
+  const hidePetBubbleGames = ["SNAKE", "ARCADE", "TARGET", "PEXESO", "SEQ", "PROCEDURAL_MATH"];
+  if (typeof onPetGoodAnswer === "function" && !hidePetBubbleGames.includes(selectedGame)) {
+    onPetGoodAnswer();
+  }
 
   localStorage.setItem("cur_user", JSON.stringify(currentUser));
   if (typeof updateFooter === 'function') updateFooter();
