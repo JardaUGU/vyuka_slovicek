@@ -16,7 +16,7 @@ const CHEST_ITEMS = [
   { id: 'boost_xp2',   name: '⚡ Lektvar 2× XP (30 min)', cost: 20, kind: 'consumable', desc: 'Zdvojnásobí všechna získaná XP na 30 minut.' },
   { id: 'pass_snake',  name: '🐍 Vstupenka: Vždy Had', cost: 10, kind: 'consumable', desc: 'Po příští lekci Kampaně dostaneš určitě Hada.' },
   { id: 'pass_pexeso', name: '🃏 Vstupenka: Vždy Pexeso', cost: 10, kind: 'consumable', desc: 'Po příští lekci Kampaně dostaneš určitě Pexeso.' },
-  { id: 'pet_feast',   name: '🍖 Královská hostina', cost: 15, kind: 'consumable', desc: 'Nakrmí všechna tvá zvířátka najednou na maximum.' }
+  { id: 'pet_feast',   name: '🍖 Královská hostina', cost: 8, kind: 'consumable', desc: 'Nakrmí všechna tvá zvířátka najednou na maximum.' }
 ];
 
 let chestLiveTimer = null;
@@ -83,7 +83,9 @@ function getUserChestState(userName) {
   const u = (appData.users || []).find(x => x.name.toLowerCase().trim() === uKey);
 
   const localTs = Number(localStorage.getItem(`chest_write_ts_${uKey}`) || 0);
-  const useLocal = (Date.now() - localTs < 15000);
+let hasPendingChest = false;
+try { hasPendingChest = (JSON.parse(localStorage.getItem(`pending_chest_${uKey}`) || '[]')).length > 0; } catch(e) {}
+const useLocal = hasPendingChest || (Date.now() - localTs < 30000);
 
   const invRaw = useLocal
     ? (localStorage.getItem(`chest_inv_${uKey}`) ?? (u ? u.chestStr : ''))
@@ -146,16 +148,62 @@ function saveLocalChestState(userName, inv, savings, lastTs, boosts) {
   }
 }
 
+function getPendingChestQueue(userName) {
+  if (!userName) return [];
+  try { return JSON.parse(localStorage.getItem(`pending_chest_${userName.toLowerCase().trim()}`) || '[]') || []; } catch(e) { return []; }
+}
+
+function savePendingChestQueue(userName, arr) {
+  if (!userName) return;
+  const uKey = userName.toLowerCase().trim();
+  if (!arr || arr.length === 0) localStorage.removeItem(`pending_chest_${uKey}`);
+  else localStorage.setItem(`pending_chest_${uKey}`, JSON.stringify(arr));
+}
+
 function sendChestAction(subAction, itemId = "") {
   if (!currentUser) return;
+  const uName = currentUser.name;
   try {
     const fd = new URLSearchParams();
     fd.append("action", "chest_action");
     fd.append("subAction", subAction);
-    fd.append("user", currentUser.name);
+    fd.append("user", uName);
     if (itemId) fd.append("itemId", itemId);
-    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true });
-  } catch (e) {}
+    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true })
+      .catch(() => {
+        const q = getPendingChestQueue(uName);
+        q.push({ subAction, itemId });
+        savePendingChestQueue(uName, q);
+      });
+  } catch (e) {
+    const q = getPendingChestQueue(uName);
+    q.push({ subAction, itemId });
+    savePendingChestQueue(uName, q);
+  }
+}
+
+async function flushPendingChestActions(userName) {
+  const targetName = userName || (currentUser ? currentUser.name : "");
+  if (!targetName) return;
+  const q = getPendingChestQueue(targetName);
+  if (q.length === 0) return;
+
+  savePendingChestQueue(targetName, []);
+  for (let i = 0; i < q.length; i++) {
+    const act = q[i];
+    try {
+      const fd = new URLSearchParams();
+      fd.append("action", "chest_action");
+      fd.append("subAction", act.subAction);
+      fd.append("user", targetName);
+      if (act.itemId) fd.append("itemId", act.itemId);
+      await fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true });
+      if (i < q.length - 1) await new Promise(r => setTimeout(r, 250));
+    } catch (e) {
+      savePendingChestQueue(targetName, q.slice(i));
+      break;
+    }
+  }
 }
 
 function buyChestItem(itemId) {
@@ -280,8 +328,11 @@ function useChestItem(itemId) {
 
   if (typeof sndFanfare === "function") sndFanfare();
   sendChestAction("use_boost", itemId);
-  if (itemId === 'pet_feast') alert("🍖 Všechna tvá zvířátka byla královsky nakrmena na maximum!");
   if (typeof renderScreen === "function") renderScreen();
+if (itemId === 'pet_feast') {
+  if (typeof showRoyalFeastAnimation === "function") showRoyalFeastAnimation(currentUser.name);
+  else alert("🍖 Všechna tvá zvířátka byla královsky nakrmena na maximum!");
+}
 }
 
 function getActiveXpBoostMultiplier(userName) {
