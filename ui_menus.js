@@ -895,13 +895,25 @@ function renderWeeklyLeaderboardBox() {
 
   const maxW = Math.max(1, ranked[0].weeklyXp);
   const medals = ['🥇', '🥈', '🥉'];
+  const coinSvg = typeof coinIcon === 'function' ? coinIcon(12) : '🪙';
+
+  const lastW = (typeof appData !== 'undefined' && appData.lastLeagueWinners && Array.isArray(appData.lastLeagueWinners.winners))
+    ? appData.lastLeagueWinners
+    : null;
+  const lastBanner = (lastW && lastW.winners.length > 0) ? `
+    <div style="background:rgba(250,204,21,0.12); border:1px solid var(--col-yellow); border-radius:8px; padding:6px 8px; margin-bottom:8px; font-size:11px; text-align:center;">
+      <b style="color:var(--col-yellow);">🎉 Výherci minulého týdne:</b><br>
+      ${lastW.winners.map(w => `${medals[w.rank - 1] || ''} <b>${w.name}</b> (+${w.coins} ${coinSvg})`).join(' · ')}
+    </div>
+  ` : '';
 
   return `
     <div style="background:var(--col-card); border:1px solid var(--col-card-border); border-radius:12px; padding:12px; margin-top:14px; margin-bottom:15px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
         <b style="font-size:15px; color:var(--col-yellow);">🏆 Týdenní rodinná liga</b>
-        <span style="font-size:11px; color:var(--col-text-muted);">Po – Ne</span>
+        <span style="font-size:11px; color:var(--col-text-muted);">Po–Ne · 🥇50 🥈35 🥉20 ${coinSvg}</span>
       </div>
+      ${lastBanner}
       <div style="display:flex; flex-direction:column; gap:6px;">
         ${ranked.map((r, idx) => {
           const isMe = (typeof currentUser !== 'undefined' && currentUser && currentUser.name.toLowerCase().trim() === r.name.toLowerCase().trim());
