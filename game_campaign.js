@@ -278,9 +278,7 @@ function startSmartMix() {
   cmpCapOneLevelPerSession = false;
   cmpSessionAdvanced = new Set();
 
-  const allItems = activeItems.filter(it =>
-    (typeof viewMode !== 'undefined' && viewMode === "LESSONS" ? it.lesson : it.topic) === selectedGroupKey
-  );
+  const allItems = [...(activeItems || [])];
   if (allItems.length === 0) return;
 
   const userG = currentUser ? (parseInt(currentUser.grade) || 2) : 2;
@@ -301,6 +299,7 @@ function startSmartMix() {
   let unmastered = trainableItems.filter(it => getItemScore(it) < 4);
   let mastered = trainableItems.filter(it => getItemScore(it) >= 4);
 
+  const poolLimit = (selectedGroupKey && selectedGroupKey.startsWith("Mix (")) ? 12 : 10;
   let wavePool = [];
   if (unmastered.length > 0) {
     unmastered.sort((a, b) => {
@@ -309,9 +308,9 @@ function startSmartMix() {
       return Math.random() - 0.5;
     });
     const fillers = [...mastered].sort(() => Math.random() - 0.5);
-    wavePool = [...unmastered, ...fillers].slice(0, 10);
+    wavePool = [...unmastered, ...fillers].slice(0, poolLimit);
   } else {
-    wavePool = [...trainableItems].sort(() => Math.random() - 0.5).slice(0, 10);
+    wavePool = [...trainableItems].sort(() => Math.random() - 0.5).slice(0, poolLimit);
     wavePool.forEach(it => {
       saveWordMasteryToGoogle(it.question, 0, 'DIR_OUT');
       if (it.type === "SLOVO") saveWordMasteryToGoogle(it.question, 0, 'DIR_IN');
