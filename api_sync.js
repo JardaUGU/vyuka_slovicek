@@ -324,7 +324,9 @@ function syncAllUsersChestFromCloud(usersArr) {
     if (!u || !u.name) return;
     const uKey = u.name.toLowerCase().trim();
     const lastWrite = Number(localStorage.getItem(`chest_write_ts_${uKey}`) || 0);
-    if (Date.now() - lastWrite < 15000) {
+let hasPendingChest = false;
+try { hasPendingChest = (JSON.parse(localStorage.getItem(`pending_chest_${uKey}`) || '[]')).length > 0; } catch(e) {}
+if (hasPendingChest || Date.now() - lastWrite < 30000) {
       const lInv = localStorage.getItem(`chest_inv_${uKey}`);
       const lSav = localStorage.getItem(`chest_sav_${uKey}`);
       const lTs = localStorage.getItem(`chest_last_ts_${uKey}`);
@@ -531,7 +533,11 @@ document.addEventListener("visibilitychange", () => {
     flushPendingMasteryToGoogle();
     sendTimeHeartbeatToGoogle();
   } else if (document.visibilityState === "visible") {
-    checkDateRollover();
-    syncDataQuietly();
+  checkDateRollover();
+  if (currentUser) {
+    if (typeof flushPendingCoins === "function") flushPendingCoins(currentUser.name);
+    if (typeof flushPendingChestActions === "function") flushPendingChestActions(currentUser.name);
   }
+  syncDataQuietly();
+}
 });
