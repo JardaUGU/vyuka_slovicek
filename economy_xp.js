@@ -113,8 +113,13 @@ function getUserItemCount(userName, itemKey) {
   return Number(localStorage.getItem(`item_${itemKey}_${uKey}`) || 0);
 }
 
+function getPendingCoinsDelta(userName) {
+  if (!userName) return 0;
+  return Number(localStorage.getItem(`pending_coins_${userName.toLowerCase().trim()}`) || 0) || 0;
+}
+
 function addCoins(userName, amount) {
-  if (!userName) return;
+  if (!userName || !amount) return;
   const uKey = userName.toLowerCase().trim();
   const u = (appData.users || []).find(x => x.name.toLowerCase().trim() === uKey);
   if (u) {
@@ -127,10 +132,37 @@ function addCoins(userName, amount) {
   }
   try {
     const fd = new URLSearchParams(); fd.append("action", "add_coins"); fd.append("user", userName); fd.append("amount", amount);
-    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd });
-  } catch(e) {}
+    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true })
+      .catch(() => {
+        const curP = getPendingCoinsDelta(userName);
+        localStorage.setItem(`pending_coins_${uKey}`, String(curP + Number(amount)));
+      });
+  } catch(e) {
+    const curP = getPendingCoinsDelta(userName);
+    localStorage.setItem(`pending_coins_${uKey}`, String(curP + Number(amount)));
+  }
 }
 
+function flushPendingCoins(userName) {
+  const targetName = userName || (currentUser ? currentUser.name : "");
+  if (!targetName) return;
+  const uKey = targetName.toLowerCase().trim();
+  const pending = getPendingCoinsDelta(targetName);
+  if (!pending) return;
+
+  localStorage.removeItem(`pending_coins_${uKey}`);
+  try {
+    const fd = new URLSearchParams(); fd.append("action", "add_coins"); fd.append("user", targetName); fd.append("amount", pending);
+    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true })
+      .catch(() => {
+        const curP = getPendingCoinsDelta(targetName);
+        localStorage.setItem(`pending_coins_${uKey}`, String(curP + pending));
+      });
+  } catch(e) {
+    const curP = getPendingCoinsDelta(targetName);
+    localStorage.setItem(`pending_coins_${uKey}`, String(curP + pending));
+  }
+}
 function buyShopItem(itemKey, cost) {
   if (!currentUser) return;
   const currentCoins = getUserCoins(currentUser.name); const uKey = currentUser.name.toLowerCase().trim();
