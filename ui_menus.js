@@ -53,7 +53,9 @@ function renderScreen() {
     }
     else if (currentScreen === "ADVENT") {
       if (typeof renderAdventScreen === "function") renderAdventScreen(main, bSubj, bGroup);
-    }
+    } else if (currentScreen === "REQUESTS") {
+   _renderRequestsScreen(main, bSubj, bGroup);
+     }
     else if (currentScreen === "CHEST") {
       if (typeof renderChestScreen === "function") renderChestScreen(main, bSubj, bGroup);
     }
@@ -206,6 +208,21 @@ function _renderSelectUser(main, bSubj, bGroup) {
   }
 
   html += (typeof renderWeeklyLeaderboardBox === 'function' ? renderWeeklyLeaderboardBox() : '');
+
+  const reqCount = (typeof appData !== 'undefined' && Array.isArray(appData.requests)) ? appData.requests.length : 0;
+html += `
+  <div class="tile" style="margin-top:12px; border-color:var(--col-active-tab); flex-direction:row; justify-content:space-between; padding:12px 14px;" onclick="setScreen('REQUESTS')">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span style="font-size:24px;">💡</span>
+      <div style="text-align:left;">
+        <h2 style="font-size:15px; color:var(--col-active-tab); margin-bottom:2px;">Požadavky na vylepšení</h2>
+        <p style="font-size:12px;">Napiš nápad nebo chybu (${reqCount} v seznamu)</p>
+      </div>
+    </div>
+    <span style="font-size:18px; color:var(--col-active-tab); font-weight:bold;">➔</span>
+  </div>
+`;
+  
   main.innerHTML = html;
 }
 
