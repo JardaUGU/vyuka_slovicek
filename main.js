@@ -264,6 +264,7 @@ function cleanupActiveScreen(nextScreen) {
     if (typeof stopTargetTimer === "function") stopTargetTimer();
     if (typeof flushPendingMasteryToGoogle === "function") flushPendingMasteryToGoogle();
     if (typeof sendTimeHeartbeatToGoogle === "function") sendTimeHeartbeatToGoogle();
+    if (window.lessonSession) window.lessonSession.active = false;
   }
 }
 
