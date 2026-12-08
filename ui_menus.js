@@ -1048,3 +1048,158 @@ function _renderAvatarShop(main, bSubj, bGroup) {
     </div>
   `;
 }
+
+function escapeReqHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getPendingRequestsQueue() {
+  try { return JSON.parse(localStorage.getItem("pending_requests") || "[]") || []; } catch(e) { return []; }
+}
+
+function flushPendingRequests() {
+  const q = getPendingRequestsQueue();
+  if (q.length === 0) return;
+  localStorage.removeItem("pending_requests");
+  q.forEach((item, idx) => {
+    try {
+      const fd = new URLSearchParams();
+      fd.append("action", "add_request");
+      fd.append("user", item.user || "");
+      fd.append("text", item.text || "");
+      fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true })
+        .catch(() => {
+          const cur = getPendingRequestsQueue();
+          cur.push(item);
+          localStorage.setItem("pending_requests", JSON.stringify(cur));
+        });
+    } catch(e) {}
+  });
+}
+
+function submitImprovementRequest() {
+  if (!currentUser) return;
+  const inp = document.getElementById("req-input-text");
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) { alert("Napiš prosím nejprve svůj nápad nebo popis chyby."); return; }
+
+  const now = new Date();
+  const dateStr = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+  if (!Array.isArray(appData.requests)) appData.requests = [];
+  appData.requests.unshift({
+    row: 0,
+    date: dateStr,
+    author: currentUser.name,
+    text: text,
+    status: "Nový",
+    note: ""
+  });
+  if (typeof saveAppDataToCache === "function") saveAppDataToCache(appData);
+
+  try {
+    const fd = new URLSearchParams();
+    fd.append("action", "add_request");
+    fd.append("user", currentUser.name);
+    fd.append("text", text);
+    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true })
+      .catch(() => {
+        const cur = getPendingRequestsQueue();
+        cur.push({ user: currentUser.name, text: text });
+        localStorage.setItem("pending_requests", JSON.stringify(cur));
+      });
+  } catch(e) {}
+
+  if (typeof sndOk === "function") sndOk();
+  if (typeof hideSystemKeyboard === "function") hideSystemKeyboard();
+  renderScreen();
+}
+
+function changeRequestStatus(idx, newStatus) {
+  if (!Array.isArray(appData.requests) || !appData.requests[idx]) return;
+  const req = appData.requests[idx];
+  req.status = newStatus;
+  if (typeof saveAppDataToCache === "function") saveAppDataToCache(appData);
+
+  if (req.row >= 2) {
+    try {
+      const fd = new URLSearchParams();
+      fd.append("action", "update_request_status");
+      fd.append("row", String(req.row));
+      fd.append("status", newStatus);
+      fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true });
+    } catch(e) {}
+  }
+  renderScreen();
+}
+
+function _renderRequestsScreen(main, bSubj, bGroup) {
+  if (bSubj) { bSubj.style.display = "flex"; bSubj.innerText = "💡 Požadavky"; }
+  if (bGroup) bGroup.style.display = "none";
+
+  const list = (typeof appData !== "undefined" && Array.isArray(appData.requests)) ? appData.requests : [];
+  const isAdmin = currentUser && (parseInt(currentUser.grade) || 2) >= 90;
+
+  const statusMeta = (st) => {
+    const low = String(st || "Nový").toLowerCase();
+    if (low.includes("hotov")) return { cls: "done", icon: "✅" };
+    if (low.includes("řeš") || low.includes("res") || low.includes("plán")) return { cls: "progress", icon: "🛠️" };
+    if (low.includes("zamít") || low.includes("zamit")) return { cls: "rejected", icon: "❌" };
+    return { cls: "new", icon: "🆕" };
+  };
+
+  main.innerHTML = `
+    <div style="padding:4px;">
+      <div style="background:var(--col-card); border:1.5px solid var(--col-active-tab); border-radius:12px; padding:12px; margin-bottom:14px;">
+        <h2 style="color:var(--col-yellow); font-size:18px; margin-bottom:6px;">💡 Nový požadavek na vylepšení</h2>
+        <p style="font-size:12px; color:var(--col-text-muted); margin-bottom:8px;">Chybí ti tu něco, nebo jsi narazil(a) na chybu? Napiš to sem a uloží se to do tabulky.</p>
+        <textarea id="req-input-text" rows="3" maxlength="800"
+          placeholder="Např. Přidat odměny za..., Opravit slovíčko..."
+          style="width:100%; padding:10px; border-radius:8px; border:1.5px solid var(--col-card-border); background:var(--col-card-alt); color:var(--col-text); font-size:14px; resize:vertical; user-select:text; -webkit-user-select:text;"></textarea>
+        <button class="action-btn green" style="width:100%; margin-top:8px; padding:10px; font-size:15px;" onclick="submitImprovementRequest()">
+          📤 Odeslat požadavek
+        </button>
+      </div>
+
+      <h3 style="color:var(--col-active-tab); font-size:15px; margin-bottom:8px;">📋 Seznam požadavků (${list.length})</h3>
+      ${list.length === 0 ? `
+        <div style="background:var(--col-card); border:1px dashed var(--col-card-border); border-radius:10px; padding:16px; text-align:center; font-size:13px; color:var(--col-text-muted); margin-bottom:12px;">
+          Zatím tu nejsou žádné požadavky. Buď první!
+        </div>
+      ` : `
+        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+          ${list.map((r, idx) => {
+            const meta = statusMeta(r.status);
+            return `
+              <div style="background:var(--col-card); border:1px solid var(--col-card-border); border-radius:10px; padding:10px 12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;">
+                  <span style="font-size:12px; color:var(--col-text-muted);">
+                    <b style="color:var(--col-yellow);">${escapeReqHtml(r.author || 'Neznámý')}</b> · ${escapeReqHtml(r.date)}
+                  </span>
+                  <span class="req-status-badge ${meta.cls}">${meta.icon} ${escapeReqHtml(r.status || 'Nový')}</span>
+                </div>
+                <div style="font-size:14px; color:var(--col-text); line-height:1.4; white-space:pre-wrap; user-select:text; -webkit-user-select:text;">${escapeReqHtml(r.text)}</div>
+                ${r.note ? `<div style="margin-top:6px; padding:5px 8px; background:var(--col-card-alt); border-left:3px solid var(--col-active-tab); border-radius:4px; font-size:12px; color:var(--col-text-muted);">💬 ${escapeReqHtml(r.note)}</div>` : ''}
+                ${isAdmin && r.row >= 2 ? `
+                  <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+                    <button class="toggle-btn ${r.status === 'Nový' ? 'on' : ''}" style="font-size:11px; padding:3px 8px;" onclick="changeRequestStatus(${idx}, 'Nový')">🆕 Nový</button>
+                    <button class="toggle-btn ${r.status === 'V řešení' ? 'on' : ''}" style="font-size:11px; padding:3px 8px;" onclick="changeRequestStatus(${idx}, 'V řešení')">🛠️ V řešení</button>
+                    <button class="toggle-btn ${r.status === 'Hotovo' ? 'on' : ''}" style="font-size:11px; padding:3px 8px;" onclick="changeRequestStatus(${idx}, 'Hotovo')">✅ Hotovo</button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+
+      <div class="action-btn" onclick="setScreen('SELECT_SUBJECT')">◀️ Zpět k výběru předmětů</div>
+    </div>
+  `;
+}
