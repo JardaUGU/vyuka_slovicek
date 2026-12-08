@@ -363,7 +363,14 @@ function startSmartMix() {
         if (!isLong && (mOut < 2 || mIn >= 2)) {
           wave2.push({ type: 'QUIZ_OUT', data: it, wave: 2 });
         }
-        wave3.push({ type: 'SCRAMBLE', data: it, wave: 3 });
+
+        // Skládání přeskočíme u jednopísmenných karet (např. „Д“ nebo „Д д“ v azbuce),
+        // aby se skládala jen skutečná slova a věty alespoň od 2 znaků
+        const cleanQ = it.question.replace(/\s*\([^)]*\)/g, '').trim();
+        const isSingleCharExercise = cleanQ.split(/\s+/).every(part => getGraphemes(part).length <= 1);
+        if (cleanQ.replace(/[.?!,\s]+/g, '').length >= 2 && !isSingleCharExercise) {
+          wave3.push({ type: 'SCRAMBLE', data: it, wave: 3 });
+        }
       }
     }
   });
