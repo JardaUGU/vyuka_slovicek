@@ -105,7 +105,7 @@ function goBack() {
     if (selectedSubject === "Matematika") setScreen("SELECT_MATH_OP");
     else setScreen("SELECT_GAME");
   }
-  else if (currentScreen === "SHOP" || currentScreen === "ADVENT") {
+  else if (currentScreen === "SHOP" || currentScreen === "ADVENT" || currentScreen === "REQUESTS") {
     if (typeof cancelPreview === "function") cancelPreview();
     setScreen("SELECT_SUBJECT");
   }
