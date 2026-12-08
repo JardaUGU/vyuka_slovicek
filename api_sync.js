@@ -397,6 +397,7 @@ async function syncDataQuietly() {
     if (currentUser) {
       if (typeof flushPendingCoins === "function") flushPendingCoins(currentUser.name);
       if (typeof flushPendingChestActions === "function") flushPendingChestActions(currentUser.name);
+      if (typeof flushPendingRequests === "function") flushPendingRequests();
     }
 
     const res = await fetch(API_URL + '?t=' + Date.now() + '&clientDate=' + getTodayDateStr());
@@ -453,6 +454,7 @@ async function syncData() {
   if (currentUser) {
     if (typeof flushPendingCoins === "function") flushPendingCoins(currentUser.name);
     if (typeof flushPendingChestActions === "function") flushPendingChestActions(currentUser.name);
+    if (typeof flushPendingRequests === "function") flushPendingRequests();
   }
 
   const statusEl = document.getElementById("footer-status");

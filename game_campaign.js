@@ -17,6 +17,25 @@ let campaignMinigamePool = [];
 let cmpCapOneLevelPerSession = false;
 let cmpSessionAdvanced = new Set();
 
+window.lessonSession = { active: false };
+
+function initLessonSession(modeLabel, totalTasks) {
+  window.lessonSession = {
+    active: true,
+    title: selectedGroupKey || selectedSubject || "Lekce",
+    mode: modeLabel,
+    startTimeMs: Date.now(),
+    xpEarned: 0,
+    coinsEarned: 0,
+    coinsSpent: 0,
+    lessonTotalTasks: totalTasks || 0,
+    lessonAttempts: 0,
+    lessonCorrect: 0,
+    lessonMistakes: 0,
+    heartsLeft: 5
+  };
+}
+
 function advanceCmpMastery(question, dir, step = 1) {
   const advKey = `${question}:::${dir}`;
   if (cmpCapOneLevelPerSession) {
@@ -241,6 +260,12 @@ function checkCmpHardScramble() {
   const isCorrect = (task.placed.length === task.tokens.length) && task.placed.every((t, i) => t === task.tokens[i]);
   cmpState = 'EVAL';
 
+  if (window.lessonSession && window.lessonSession.active) {
+    window.lessonSession.lessonAttempts++;
+    if (isCorrect) window.lessonSession.lessonCorrect++;
+    else window.lessonSession.lessonMistakes++;
+  }
+
   if (isCorrect) {
     sndOk(false);
     if (typeof addReward === "function") addReward(1, "Trénink: " + selectedGroupKey);
@@ -338,7 +363,14 @@ function startSmartMix() {
         if (!isLong && (mOut < 2 || mIn >= 2)) {
           wave2.push({ type: 'QUIZ_OUT', data: it, wave: 2 });
         }
-        wave3.push({ type: 'SCRAMBLE', data: it, wave: 3 });
+
+        // Skládání přeskočíme u jednopísmenných karet (např. „Д“ nebo „Д д“ v azbuce),
+        // aby se skládala jen skutečná slova a věty alespoň od 2 znaků
+        const cleanQ = it.question.replace(/\s*\([^)]*\)/g, '').trim();
+        const isSingleCharExercise = cleanQ.split(/\s+/).every(part => getGraphemes(part).length <= 1);
+        if (cleanQ.replace(/[.?!,\s]+/g, '').length >= 2 && !isSingleCharExercise) {
+          wave3.push({ type: 'SCRAMBLE', data: it, wave: 3 });
+        }
       }
     }
   });
@@ -405,6 +437,7 @@ function startSmartMix() {
 
   cmpQueue = q; cmpIdx = 0; cmpHearts = 5; cmpState = 'PLAYING'; cmpChosenOpt = null; isCampaignMinigame = false;
   cmpMistakes = []; cmpSummaryShown = false;
+  initLessonSession("Chytrý trénink", q.length);
   selectedGame = 'CAMPAIGN';
   setScreen('PLAYING');
   if (typeof isAutoTTS !== "undefined" && isAutoTTS && cmpQueue[0] && cmpQueue[0].type === 'QUIZ_IN') {
@@ -579,6 +612,7 @@ function startCampaign() {
 
   cmpQueue = q; cmpIdx = 0; cmpHearts = 5; cmpState = 'PLAYING'; cmpChosenOpt = null; isCampaignMinigame = false;
   cmpMistakes = []; cmpSummaryShown = false;
+  initLessonSession("Chytrý trénink", q.length);
   selectedGame = 'CAMPAIGN'; setScreen('PLAYING');
   if (typeof isAutoTTS !== "undefined" && isAutoTTS && cmpQueue[0] && cmpQueue[0].type === 'QUIZ_IN') {
     speakWord(cmpQueue[0].data.question, selectedSubject);
@@ -591,6 +625,12 @@ function clickCmpQuizOpt(optOrIdx) {
   if (!task) return;
   const opt = (typeof optOrIdx === 'number' && Array.isArray(task.opts)) ? task.opts[optOrIdx] : optOrIdx;
   cmpChosenOpt = opt; cmpState = 'EVAL';
+
+  if (window.lessonSession && window.lessonSession.active) {
+    window.lessonSession.lessonAttempts++;
+    if (opt === task.correctAns) window.lessonSession.lessonCorrect++;
+    else window.lessonSession.lessonMistakes++;
+  }
 
   if (opt === task.correctAns) {
     sndOk(false);
@@ -659,7 +699,13 @@ function clickCmpScrambleTile(idx) {
     task.placed.push(tile.text);
 
     if (task.placed.length === task.tokens.length) {
-      cmpState = 'EVAL'; if (isAutoTTS) speakWord(task.data.question, selectedSubject);
+      cmpState = 'EVAL';
+      if (window.lessonSession && window.lessonSession.active) {
+        window.lessonSession.lessonAttempts++;
+        if (!task.hadMistake) window.lessonSession.lessonCorrect++;
+        else window.lessonSession.lessonMistakes++;
+      }
+      if (isAutoTTS) speakWord(task.data.question, selectedSubject);
       if (!task.hadMistake) {
         if (typeof addReward === "function") addReward(1, "Trénink: " + selectedGroupKey);
         const isLong = isLongSentenceItem(task.data.question);
@@ -711,6 +757,9 @@ function launchCampaignMinigame() {
 
   campaignMinigamePool = [...currentSingle, ...olderSingle].slice(0, 30);
   const heartsFromLesson = cmpHearts;
+  if (window.lessonSession && window.lessonSession.active) {
+    window.lessonSession.heartsLeft = heartsFromLesson;
+  }
   addReward(1, "Trénink: " + selectedGroupKey);
   isCampaignMinigame = true;
   campaignMinigameCoins = 0;
@@ -757,7 +806,8 @@ function launchCampaignMinigame() {
 }
 
 function finishCampaign(bonusCoins) {
-  let totalCoins = Number(bonusCoins) || 0;
+  let minigameBonus = Number(bonusCoins) || 0;
+  let totalCoins = minigameBonus;
   if (typeof snakeLessonHearts !== "undefined" && snakeLessonHearts > 0) {
     totalCoins += snakeLessonHearts;
     snakeLessonHearts = 0;
@@ -766,10 +816,72 @@ function finishCampaign(bonusCoins) {
     addCoins(currentUser.name, totalCoins);
   }
 
+  let summary = null;
+  if (window.lessonSession && window.lessonSession.active) {
+    const s = window.lessonSession;
+    const acc = s.lessonAttempts > 0 ? Math.round((s.lessonCorrect / s.lessonAttempts) * 100) : 100;
+    const durationSec = Math.max(1, Math.round((Date.now() - s.startTimeMs) / 1000));
+
+    let gameName = "";
+    let gameDetail = "";
+    let gameAcc = null;
+
+    if (selectedGame === "PEXESO") {
+      const pairs = Math.round(((typeof pexesoCards !== "undefined" ? pexesoCards.length : 0)) / 2);
+      const att = typeof pexesoAttempts !== "undefined" ? pexesoAttempts : pairs;
+      gameName = "🃏 Pexeso";
+      gameAcc = att > 0 ? Math.min(100, Math.round((pairs / att) * 100)) : 100;
+      gameDetail = `${pairs} dvojic na ${att} pokusů`;
+    } else if (selectedGame === "TARGET") {
+      const tot = typeof targetTotal !== "undefined" ? targetTotal : 0;
+      const pen = typeof targetPenaltySec !== "undefined" ? targetPenaltySec : 0;
+      const misses = Math.round(pen / 2);
+      const tTime = typeof targetLastFinalTime !== "undefined" ? targetLastFinalTime : 0;
+      gameName = "🎯 Střelba na terč";
+      gameAcc = (tot + misses) > 0 ? Math.round((tot / (tot + misses)) * 100) : 100;
+      gameDetail = `${tot} terčů za ${tTime} s (${misses} chyb)`;
+    } else if (selectedGame === "ARCADE") {
+      const sc = typeof arcadeScore !== "undefined" ? arcadeScore : 0;
+      const lvl = typeof arcadeLevel !== "undefined" ? arcadeLevel : 1;
+      const missed = Math.max(0, 3 - (typeof arcadeLives !== "undefined" ? arcadeLives : 0));
+      gameName = "☄️ Padající slova";
+      gameAcc = (sc + missed) > 0 ? Math.round((sc / (sc + missed)) * 100) : 100;
+      gameDetail = `Sestřeleno ${sc} slov (LVL ${lvl})`;
+    } else if (selectedGame === "SNAKE") {
+      const sc = typeof snakeScore !== "undefined" ? snakeScore : 0;
+      const len = (typeof snakeBody !== "undefined" && Array.isArray(snakeBody)) ? snakeBody.length : 3;
+      gameName = "🐍 Had";
+      gameDetail = `Splněno ${sc} slov · délka hada ${len}`;
+    }
+
+    summary = {
+      title: s.title,
+      mode: s.mode,
+      durationSec: durationSec,
+      xpEarned: s.xpEarned,
+      coinsEarned: s.coinsEarned,
+      coinsSpent: s.coinsSpent,
+      heartsLeft: s.heartsLeft,
+      lessonAttempts: s.lessonAttempts,
+      lessonCorrect: s.lessonCorrect,
+      lessonMistakes: s.lessonMistakes,
+      lessonAccuracy: acc,
+      gameName: gameName,
+      gameDetail: gameDetail,
+      gameAccuracy: gameAcc,
+      minigameBonus: minigameBonus
+    };
+    window.lessonSession.active = false;
+  }
+
   const sLow = (selectedSubject || "").toLowerCase();
   if (sLow.includes("cesta") || sLow.includes("postupn") || sLow.includes("inteligentn")) {
     setScreen("CAMPAIGN_HUB");
   } else {
     setScreen("SELECT_GAME");
+  }
+
+  if (summary && typeof showLessonSummaryModal === "function") {
+    showLessonSummaryModal(summary);
   }
 }

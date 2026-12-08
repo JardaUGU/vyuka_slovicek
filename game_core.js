@@ -12,7 +12,12 @@ function addReward(count = 1, section = "Lekce") {
   const xpGain = Math.max(1, Math.round(count * 10 * xpInfo.multiplier * potionMult * petMult));
 
   if (typeof addLocalXp === "function") addLocalXp(currentUser.name, xpGain);
+  if (window.lessonSession && window.lessonSession.active) {
+  window.lessonSession.xpEarned += xpGain;
+  }
+  
   if (typeof showFloatingPoint === "function") showFloatingPoint(`+${xpGain} XP ⚡`);
+  
 
   const hidePetBubbleGames = ["SNAKE", "ARCADE", "TARGET", "PEXESO", "SEQ", "PROCEDURAL_MATH"];
   if (typeof onPetGoodAnswer === "function" && !hidePetBubbleGames.includes(selectedGame)) {
@@ -100,7 +105,7 @@ function goBack() {
     if (selectedSubject === "Matematika") setScreen("SELECT_MATH_OP");
     else setScreen("SELECT_GAME");
   }
-  else if (currentScreen === "SHOP" || currentScreen === "ADVENT") {
+  else if (currentScreen === "SHOP" || currentScreen === "ADVENT" || currentScreen === "REQUESTS") {
     if (typeof cancelPreview === "function") cancelPreview();
     setScreen("SELECT_SUBJECT");
   }

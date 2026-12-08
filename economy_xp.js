@@ -120,6 +120,10 @@ function getPendingCoinsDelta(userName) {
 
 function addCoins(userName, amount) {
   if (!userName || !amount) return;
+  if (window.lessonSession && window.lessonSession.active && currentUser && currentUser.name.toLowerCase().trim() === userName.toLowerCase().trim()) {
+  if (amount > 0) window.lessonSession.coinsEarned += Number(amount);
+  else window.lessonSession.coinsSpent += Math.abs(Number(amount));
+}
   const uKey = userName.toLowerCase().trim();
   const u = (appData.users || []).find(x => x.name.toLowerCase().trim() === uKey);
   if (u) {

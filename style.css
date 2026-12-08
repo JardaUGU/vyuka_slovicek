@@ -556,3 +556,66 @@ footer { height: 32px; background-color: var(--col-card); border-top: 1px solid 
   from { transform: translateY(0) scale(1); }
   to { transform: translateY(-4px) scale(1.06); }
 }
+
+/* =========================================================
+   SOUHRN LEKCE & POŽADAVKY NA VYLEPŠENÍ
+   ========================================================= */
+.summary-modal-card {
+  border-color: var(--col-yellow);
+  padding: 16px 14px;
+}
+.summary-stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.summary-stat-box {
+  background: var(--col-card);
+  border: 1px solid var(--col-card-border);
+  border-radius: 10px;
+  padding: 8px 6px;
+  text-align: center;
+}
+.summary-stat-label {
+  font-size: 11px;
+  color: var(--col-text-muted);
+  margin-bottom: 2px;
+}
+.summary-stat-val {
+  font-size: 20px;
+  font-weight: bold;
+}
+.summary-section-box {
+  background: var(--col-card);
+  border: 1px solid var(--col-card-border);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 8px;
+}
+.req-status-badge {
+  font-size: 11px;
+  font-weight: bold;
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--col-card-border);
+  background: var(--col-card-alt);
+  white-space: nowrap;
+}
+.req-status-badge.new {
+  border-color: var(--col-active-tab);
+  color: var(--col-active-tab);
+}
+.req-status-badge.progress {
+  border-color: var(--col-yellow);
+  color: var(--col-yellow);
+}
+.req-status-badge.done {
+  border-color: var(--col-green);
+  color: var(--col-green);
+  background: var(--col-success-bg);
+}
+.req-status-badge.rejected {
+  border-color: var(--col-red);
+  color: var(--col-red);
+}

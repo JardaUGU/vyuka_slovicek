@@ -173,3 +173,94 @@ function triggerConfetti() {
   }
   animate();
 }
+
+function showLessonSummaryModal(summary) {
+  if (!summary) return;
+  const prev = document.getElementById("lesson-summary-overlay");
+  if (prev) prev.remove();
+
+  if (typeof sndFanfare === "function") sndFanfare();
+
+  const coinSvg = typeof coinIcon === "function" ? coinIcon(18) : "🪙";
+  const mins = Math.floor(summary.durationSec / 60);
+  const secs = summary.durationSec % 60;
+  const timeStr = mins > 0 ? `${mins} min ${secs} s` : `${secs} s`;
+
+  const lvlInfo = (currentUser && typeof getLevelInfo === "function" && typeof getUserXp === "function")
+    ? getLevelInfo(getUserXp(currentUser.name))
+    : null;
+
+  const overlay = document.createElement("div");
+  overlay.id = "lesson-summary-overlay";
+  overlay.className = "streak-modal-backdrop";
+  overlay.onclick = () => overlay.remove();
+
+  overlay.innerHTML = `
+    <div class="streak-modal-card summary-modal-card" onclick="event.stopPropagation()">
+      <div style="text-align:center; margin-bottom:10px;">
+        <div style="font-size:32px; line-height:1;">🎉</div>
+        <h2 style="color:var(--col-yellow); font-size:21px; margin-top:4px;">Lekce dokončena!</h2>
+        <div style="font-size:12px; color:var(--col-text-muted); margin-top:2px;">
+          ${summary.mode}: <b>${summary.title}</b> · ⏱️ ${timeStr}
+        </div>
+      </div>
+
+      <div class="summary-stat-grid">
+        <div class="summary-stat-box">
+          <div class="summary-stat-label">Získané XP</div>
+          <div class="summary-stat-val" style="color:var(--col-active-tab);">+${summary.xpEarned} ⚡</div>
+        </div>
+        <div class="summary-stat-box">
+          <div class="summary-stat-label">Získané mince</div>
+          <div class="summary-stat-val" style="color:var(--col-yellow);">+${summary.coinsEarned} ${coinSvg}</div>
+          ${summary.coinsSpent > 0 ? `<div style="font-size:10px;color:var(--col-text-muted);">Utraceno v Hadovi: -${summary.coinsSpent}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="summary-section-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+          <b style="font-size:14px; color:var(--col-green);">📚 Úspěšnost v lekci</b>
+          <b style="font-size:16px; color:${summary.lessonAccuracy >= 85 ? 'var(--col-green)' : (summary.lessonAccuracy >= 65 ? 'var(--col-yellow)' : 'var(--col-orange)')};">${summary.lessonAccuracy} %</b>
+        </div>
+        <div class="bargraph-track" style="height:8px; margin-bottom:6px;">
+          <div class="bargraph-fill" style="width:${summary.lessonAccuracy}%;"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--col-text-muted);">
+          <span>Správně: <b style="color:var(--col-text);">${summary.lessonCorrect} / ${summary.lessonAttempts}</b></span>
+          <span>Chyby: <b style="color:${summary.lessonMistakes > 0 ? 'var(--col-red)' : 'var(--col-green)'};">${summary.lessonMistakes}</b></span>
+          <span>❤️ ${summary.heartsLeft}/5</span>
+        </div>
+      </div>
+
+      ${summary.gameName ? `
+        <div class="summary-section-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <b style="font-size:14px; color:var(--col-yellow);">${summary.gameName}</b>
+            ${summary.gameAccuracy !== null ? `<b style="font-size:15px; color:var(--col-active-tab);">${summary.gameAccuracy} %</b>` : ''}
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--col-text-muted);">
+            <span>${summary.gameDetail}</span>
+            <span style="color:var(--col-yellow); font-weight:bold;">Bonus: +${summary.minigameBonus} ${coinSvg}</span>
+          </div>
+        </div>
+      ` : ''}
+
+      ${lvlInfo ? `
+        <div style="background:var(--col-card-alt); border:1px solid var(--col-card-border); border-radius:10px; padding:8px 10px; margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">
+            <b style="color:var(--col-active-tab);">⚡ Úroveň ${lvlInfo.level}</b>
+            <span style="color:var(--col-text-muted);">${lvlInfo.currentLevelXp} / ${lvlInfo.nextLevelXp} XP (${lvlInfo.pct} %)</span>
+          </div>
+          <div class="bargraph-track" style="height:6px;">
+            <div class="bargraph-fill" style="width:${lvlInfo.pct}%; background:linear-gradient(90deg,#3b82f6,#a855f7);"></div>
+          </div>
+        </div>
+      ` : ''}
+
+      <button class="action-btn green" style="width:100%; margin-top:12px; font-size:16px;" onclick="document.getElementById('lesson-summary-overlay').remove()">
+        Super! Pokračovat ➔
+      </button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
