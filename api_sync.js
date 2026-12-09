@@ -116,6 +116,23 @@ function flushPendingMasteryToGoogle() {
   } catch (e) {}
 }
 
+function syncAllUsersCoinsFromCloud(usersArr) {
+  if (!Array.isArray(usersArr)) return;
+  usersArr.forEach(u => {
+    if (!u || !u.name) return;
+    const uKey = u.name.toLowerCase().trim();
+    const coinsWriteTs = Number(localStorage.getItem(`coins_write_ts_${uKey}`) || 0);
+    const pendingC = Number(localStorage.getItem(`pending_coins_${uKey}`) || 0) || 0;
+    const localCoinsSaved = localStorage.getItem(`coins_${uKey}`);
+    if ((Date.now() - coinsWriteTs < 30000 || pendingC !== 0) && localCoinsSaved !== null) {
+      u.coins = Math.max(0, Number(localCoinsSaved) || 0);
+    } else {
+      u.coins = Math.max(0, Number(u.coins || 0));
+      localStorage.setItem(`coins_${uKey}`, String(u.coins));
+    }
+  });
+}
+
 function syncAllUsersTimeFromCloud(usersArr) {
   if (!Array.isArray(usersArr)) return;
   usersArr.forEach(u => {
@@ -422,16 +439,16 @@ async function syncDataQuietly() {
       syncAllUsersAvatarFromCloud(appData.users);
       syncAllUsersAdventFromCloud(appData.users);
       syncAllUsersChestFromCloud(appData.users);
+      syncAllUsersCoinsFromCloud(appData.users);
       syncAllUsersPetsFromCloud(appData.users);
+
 
       if (currentUser && appData.users) {
         const foundU = appData.users.find(u => u.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim());
         if (foundU) {
-          const pendingC = (typeof getPendingCoinsDelta === "function") ? getPendingCoinsDelta(currentUser.name) : 0;
-          foundU.coins = Math.max(0, Number(foundU.coins || 0) + pendingC);
           currentUser.targetMinutes = foundU.targetMinutes || 15;
           currentUser.grade = parseInt(foundU.grade) || 2;
-          currentUser.coins = foundU.coins;
+          currentUser.coins = Number(foundU.coins || 0);
           currentUser.inventory = foundU.inventory || {};
           currentUser.xp = Number(foundU.xp || 0);
           currentUser.weeklyXp = Number(foundU.weeklyXp || 0);
@@ -483,14 +500,14 @@ async function syncData() {
       syncAllUsersAvatarFromCloud(appData.users);
       syncAllUsersAdventFromCloud(appData.users);
       syncAllUsersChestFromCloud(appData.users);
+      syncAllUsersCoinsFromCloud(appData.users);
       syncAllUsersPetsFromCloud(appData.users);
+      
 
       if (currentUser && appData.users) {
         const foundU = appData.users.find(u => u.name.toLowerCase().trim() === currentUser.name.toLowerCase().trim());
         if (foundU) {
-          const pendingC = (typeof getPendingCoinsDelta === "function") ? getPendingCoinsDelta(currentUser.name) : 0;
-          foundU.coins = Math.max(0, Number(foundU.coins || 0) + pendingC);
-          currentUser.coins = foundU.coins;
+          currentUser.coins = Number(foundU.coins || 0);
           currentUser.inventory = foundU.inventory || {};
           currentUser.xp = Number(foundU.xp || 0);
           currentUser.weeklyXp = Number(foundU.weeklyXp || 0);
