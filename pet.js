@@ -286,9 +286,13 @@ function grantDailyFreePetFood(userName) {
   const list = getUserPets(userName);
   const fedPets = list.filter(p => p.fedUntil > Date.now());
   if (fedPets.length > 0) {
-    const chosen = fedPets[Math.floor(Math.random() * fedPets.length)];
+  const chosen = fedPets[Math.floor(Math.random() * fedPets.length)];
+  if (isPetToastBlockedNow()) {
+    window._pendingPetDailyFoodToast = chosen;
+  } else {
     showPetBubble(chosen, { text: "Denní cíl splněn!", cz: "Dostal jsi +1 porci krmiva zdarma!" }, true, "PetCZ", true);
   }
+}
 }
 
 function buyPet(type) {
@@ -496,8 +500,28 @@ function speakPetVoiceSafely(text, subjName, immediate = false, petType = '') {
   };
   petVoicePollTimer = setTimeout(trySpeak, 450);
 }
+const PET_BLOCKED_GAMES = ["SNAKE", "ARCADE", "TARGET", "PEXESO", "SEQ", "PROCEDURAL_MATH"];
 
+function isPetToastBlockedNow() {
+  return (typeof currentScreen !== "undefined" && currentScreen === "PLAYING" &&
+          typeof selectedGame !== "undefined" && PET_BLOCKED_GAMES.includes(selectedGame));
+}
+
+function hidePetSpeechToast() {
+  if (petToastHideTimer) { clearTimeout(petToastHideTimer); petToastHideTimer = null; }
+  if (petToastRemoveTimer) { clearTimeout(petToastRemoveTimer); petToastRemoveTimer = null; }
+  const existing = document.getElementById("pet-speech-toast");
+  if (existing) existing.remove();
+}
+
+function flushPendingPetDailyFoodToast() {
+  if (!window._pendingPetDailyFoodToast || isPetToastBlockedNow()) return;
+  const chosen = window._pendingPetDailyFoodToast;
+  window._pendingPetDailyFoodToast = null;
+  showPetBubble(chosen, { text: "Denní cíl splněn!", cz: "Dostal jsi +1 porci krmiva zdarma!" }, true, "PetCZ", true);
+}
 function showPetBubble(pet, phraseObj, allowVoice = true, subjName = "", immediateVoice = false) {
+  if (isPetToastBlockedNow()) return;
   if (petToastHideTimer) { clearTimeout(petToastHideTimer); petToastHideTimer = null; }
   if (petToastRemoveTimer) { clearTimeout(petToastRemoveTimer); petToastRemoveTimer = null; }
 
