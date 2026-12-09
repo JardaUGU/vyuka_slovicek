@@ -69,7 +69,6 @@ function getUserAdventState(userName) {
   const cloudLast = (u && u.adventLastDate) ? String(u.adventLastDate).slice(0, 10) : "";
   const lastDate = (localLast > cloudLast) ? localLast : cloudLast;
 
-  // Počet nasbíraných kreditů = max(cloud, localStorage, počet prosincových dnů v dailyHistory >= targetMin)
   let localEarnedObj = { year: ctx.year, count: 0 };
   try {
     const rawE = JSON.parse(localStorage.getItem(`advent_earned_${uKey}`) || 'null');
@@ -77,21 +76,24 @@ function getUserAdventState(userName) {
   } catch (e) {}
 
   const targetMin = (u && u.targetMinutes) ? Number(u.targetMinutes) : ((currentUser && currentUser.targetMinutes) ? Number(currentUser.targetMinutes) : 15);
+  const localTodayMin = (typeof loadUserStudyTime === "function" ? loadUserStudyTime(userName) : 0) / 60;
   let histEarned = 0;
+
   if (ctx.isDecember && u && u.dailyHistory) {
     const prefix = `${ctx.year}-12-`;
-    const localTodayMin = (typeof loadUserStudyTime === "function" ? loadUserStudyTime(userName) : 0) / 60;
     const seenDates = new Set();
     Object.keys(u.dailyHistory).forEach(dStr => {
       if (dStr.startsWith(prefix)) {
         seenDates.add(dStr);
         const mins = (dStr === ctx.todayStr) ? Math.max(Number(u.dailyHistory[dStr] || 0), localTodayMin) : Number(u.dailyHistory[dStr] || 0);
-        if (mins >= targetMin) histEarned++;
+        histEarned += Math.floor(mins / targetMin);
       }
     });
-    if (!seenDates.has(ctx.todayStr) && localTodayMin >= targetMin) histEarned++;
-  } else if (ctx.isDecember && isUserTodayLimitDone(userName)) {
-    histEarned = 1;
+    if (!seenDates.has(ctx.todayStr)) {
+      histEarned += Math.floor(localTodayMin / targetMin);
+    }
+  } else if (ctx.isDecember) {
+    histEarned = Math.floor(localTodayMin / targetMin);
   }
 
   const cloudEarned = (u && u.adventYear === ctx.year && u.adventEarned !== undefined) ? Number(u.adventEarned) || 0 : 0;
@@ -104,18 +106,29 @@ function grantDailyAdventCredit(userName) {
   const ctx = getAdventContext();
   if (!ctx.isDecember || !userName) return;
   const uKey = userName.toLowerCase().trim();
-  const localCreditDate = localStorage.getItem(`advent_credit_date_${uKey}`) || "";
   const u = (appData.users || []).find(x => x.name.toLowerCase().trim() === uKey);
-  const cloudCreditDate = (u && u.adventLastEarnedDate) ? String(u.adventLastEarnedDate).slice(0, 10) : "";
-  if (localCreditDate === ctx.todayStr || cloudCreditDate === ctx.todayStr) return;
+  const targetMin = (u && u.targetMinutes) ? Number(u.targetMinutes) : ((currentUser && currentUser.targetMinutes) ? Number(currentUser.targetMinutes) : 15);
+  const localTodayMin = (typeof loadUserStudyTime === "function" ? loadUserStudyTime(userName) : 0) / 60;
+  const todayCredits = Math.floor(localTodayMin / targetMin);
+  if (todayCredits <= 0) return;
+
+  const localMarker = localStorage.getItem(`advent_credit_date_${uKey}`) || "";
+  const prevLocalCredits = localMarker.startsWith(ctx.todayStr) ? (Number(localMarker.split(':')[1]) || 1) : 0;
+
+  const cloudMarker = (u && u.adventLastEarnedDate) ? String(u.adventLastEarnedDate).trim() : "";
+  const prevCloudCredits = cloudMarker.startsWith(ctx.todayStr) ? (Number(cloudMarker.split(':')[1]) || 1) : 0;
+
+  const prevTodayCredits = Math.max(prevLocalCredits, prevCloudCredits);
+  if (todayCredits <= prevTodayCredits) return;
 
   const st = getUserAdventState(userName);
-  const newEarned = Math.min(24, st.earned + 1);
-  localStorage.setItem(`advent_credit_date_${uKey}`, ctx.todayStr);
+  const baseEarned = Math.max(st.earned, (u && u.adventEarned ? Number(u.adventEarned) : 0) + (todayCredits - prevTodayCredits));
+  const newEarned = Math.min(24, baseEarned);
+  localStorage.setItem(`advent_credit_date_${uKey}`, `${ctx.todayStr}:${todayCredits}`);
   localStorage.setItem(`advent_earned_${uKey}`, JSON.stringify({ year: ctx.year, count: newEarned }));
   if (u) {
     u.adventEarned = newEarned;
-    u.adventLastEarnedDate = ctx.todayStr;
+    u.adventLastEarnedDate = `${ctx.todayStr}:${todayCredits}`;
   }
 }
 
@@ -223,10 +236,15 @@ function renderAdventScreen(main, bSubj, bGroup) {
     statusBanner = `🎄 Adventní kalendář se odemkne <b>1. prosince</b> (zbývá ${daysLeft} ${daysLeft === 1 ? 'den' : (daysLeft < 5 ? 'dny' : 'dní')}).`;
   } else if (st.days.length >= 24) {
     statusBanner = `🎉 <b>Máš otevřený celý Adventní kalendář (24 / 24)!</b> Veselé Vánoce! 🎄`;
-  } else if (typeof isUserTodayLimitDone === "function" && isUserTodayLimitDone(currentUser.name)) {
-    statusBanner = `✅ Dnešní limit splněn (${spentMin}/${targetMin} min) a dnešní okénko už máš otevřené (${st.days.length}/24). Další se odemkne zítra!`;
+  } else if (available > 0) {
+    const word = available === 1 ? '1 okénko' : (available < 5 ? `${available} okénka` : `${available} okének`);
+    statusBanner = `🎁 <b>Máš k otevření ${word}!</b> Najdi dnešní (nebo zameškané) číslo a klikni na něj.`;
+  } else if (st.days.length < ctx.maxDayAllowed) {
+    const remMin = targetMin - (spentMin % targetMin);
+    const missing = ctx.maxDayAllowed - st.days.length;
+    statusBanner = `⏳ Dnešní okénko máš vybrané (${st.days.length}/${ctx.maxDayAllowed}). Chybí ti ještě <b>${missing}</b> zpětně – studuj ještě <b>${remMin} min</b> navíc a odemkne se další!`;
   } else {
-    statusBanner = `⏳ Splň dnes <b>${targetMin} min</b> studia (máš ${spentMin}/${targetMin} min) a získáš další okénko (${st.days.length}/24).`;
+    statusBanner = `✅ Všechna dosavadní okénka až do dneška máš otevřená (${st.days.length}/24)! Další se odemkne zítra.`;
   }
 
   // Neotevřená okénka vypadají všechna stejně (bez nápovědy, které číslo je dnes!)
