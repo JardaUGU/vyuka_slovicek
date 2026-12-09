@@ -282,6 +282,11 @@ function setScreen(scr) {
     setTimeout(hideSystemKeyboard, 80);
   }
   if (typeof renderScreen === 'function') renderScreen();
+  if (scr === "PLAYING" && typeof isPetToastBlockedNow === "function" && isPetToastBlockedNow()) {
+    if (typeof hidePetSpeechToast === "function") hidePetSpeechToast();
+  } else if (scr !== "PLAYING" && typeof flushPendingPetDailyFoodToast === "function") {
+    flushPendingPetDailyFoodToast();
+  }
 }
 
 function selectUser(name, grade, targetMinutes) {

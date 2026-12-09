@@ -59,6 +59,7 @@ function buySkin(skinId, cost) {
     if (u) u.coins = Math.max(0, Number(u.coins || 0) - cost);
     currentUser.coins = u ? u.coins : Math.max(0, currentCoins - cost);
     localStorage.setItem(`coins_${uKey}`, String(currentUser.coins));
+    markCoinsWrittenLocal(currentUser.name);
 
     let themes = getUserUnlockedThemes(currentUser.name);
     if (!themes.includes(skinId)) themes.push(skinId);
@@ -113,6 +114,23 @@ function getUserItemCount(userName, itemKey) {
   return Number(localStorage.getItem(`item_${itemKey}_${uKey}`) || 0);
 }
 
+window._apiPostChain = window._apiPostChain || Promise.resolve();
+
+function enqueueApiPost(urlEncodedParams, onNetworkFail) {
+  window._apiPostChain = window._apiPostChain
+    .catch(() => {})
+    .then(() => fetch(API_URL, { method: "POST", mode: "no-cors", body: urlEncodedParams, keepalive: true }))
+    .catch(() => {
+      if (typeof onNetworkFail === "function") onNetworkFail();
+    });
+  return window._apiPostChain;
+}
+
+function markCoinsWrittenLocal(userName) {
+  if (!userName) return;
+  localStorage.setItem(`coins_write_ts_${userName.toLowerCase().trim()}`, String(Date.now()));
+}
+
 function getPendingCoinsDelta(userName) {
   if (!userName) return 0;
   return Number(localStorage.getItem(`pending_coins_${userName.toLowerCase().trim()}`) || 0) || 0;
@@ -121,9 +139,9 @@ function getPendingCoinsDelta(userName) {
 function addCoins(userName, amount) {
   if (!userName || !amount) return;
   if (window.lessonSession && window.lessonSession.active && currentUser && currentUser.name.toLowerCase().trim() === userName.toLowerCase().trim()) {
-  if (amount > 0) window.lessonSession.coinsEarned += Number(amount);
-  else window.lessonSession.coinsSpent += Math.abs(Number(amount));
-}
+    if (amount > 0) window.lessonSession.coinsEarned += Number(amount);
+    else window.lessonSession.coinsSpent += Math.abs(Number(amount));
+  }
   const uKey = userName.toLowerCase().trim();
   const u = (appData.users || []).find(x => x.name.toLowerCase().trim() === uKey);
   if (u) {
@@ -134,13 +152,14 @@ function addCoins(userName, amount) {
     currentUser.coins = u ? u.coins : Math.max(0, Number(currentUser.coins || 0) + amount);
     localStorage.setItem("cur_user", JSON.stringify(currentUser));
   }
+  markCoinsWrittenLocal(userName);
+
   try {
     const fd = new URLSearchParams(); fd.append("action", "add_coins"); fd.append("user", userName); fd.append("amount", amount);
-    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true })
-      .catch(() => {
-        const curP = getPendingCoinsDelta(userName);
-        localStorage.setItem(`pending_coins_${uKey}`, String(curP + Number(amount)));
-      });
+    enqueueApiPost(fd, () => {
+      const curP = getPendingCoinsDelta(userName);
+      localStorage.setItem(`pending_coins_${uKey}`, String(curP + Number(amount)));
+    });
   } catch(e) {
     const curP = getPendingCoinsDelta(userName);
     localStorage.setItem(`pending_coins_${uKey}`, String(curP + Number(amount)));
@@ -157,11 +176,10 @@ function flushPendingCoins(userName) {
   localStorage.removeItem(`pending_coins_${uKey}`);
   try {
     const fd = new URLSearchParams(); fd.append("action", "add_coins"); fd.append("user", targetName); fd.append("amount", pending);
-    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true })
-      .catch(() => {
-        const curP = getPendingCoinsDelta(targetName);
-        localStorage.setItem(`pending_coins_${uKey}`, String(curP + pending));
-      });
+    enqueueApiPost(fd, () => {
+      const curP = getPendingCoinsDelta(targetName);
+      localStorage.setItem(`pending_coins_${uKey}`, String(curP + pending));
+    });
   } catch(e) {
     const curP = getPendingCoinsDelta(targetName);
     localStorage.setItem(`pending_coins_${uKey}`, String(curP + pending));
@@ -181,6 +199,7 @@ function buyShopItem(itemKey, cost) {
     }
     currentUser.coins = u ? u.coins : Math.max(0, currentCoins - cost);
     localStorage.setItem(`coins_${uKey}`, String(currentUser.coins));
+    markCoinsWrittenLocal(currentUser.name);
     localStorage.setItem("cur_user", JSON.stringify(currentUser));
 
     let curCount = Number(localStorage.getItem(`item_${itemKey}_${uKey}`) || 0);

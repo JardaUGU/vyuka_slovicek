@@ -163,22 +163,26 @@ function savePendingChestQueue(userName, arr) {
 function sendChestAction(subAction, itemId = "") {
   if (!currentUser) return;
   const uName = currentUser.name;
-  try {
-    const fd = new URLSearchParams();
-    fd.append("action", "chest_action");
-    fd.append("subAction", subAction);
-    fd.append("user", uName);
-    if (itemId) fd.append("itemId", itemId);
-    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true })
-      .catch(() => {
-        const q = getPendingChestQueue(uName);
-        q.push({ subAction, itemId });
-        savePendingChestQueue(uName, q);
-      });
-  } catch (e) {
+  const fd = new URLSearchParams();
+  fd.append("action", "chest_action");
+  fd.append("subAction", subAction);
+  fd.append("user", uName);
+  if (itemId) fd.append("itemId", itemId);
+
+  const onFail = () => {
     const q = getPendingChestQueue(uName);
     q.push({ subAction, itemId });
     savePendingChestQueue(uName, q);
+  };
+
+  try {
+    if (typeof enqueueApiPost === "function") {
+      enqueueApiPost(fd, onFail);
+    } else {
+      fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true }).catch(onFail);
+    }
+  } catch (e) {
+    onFail();
   }
 }
 
@@ -223,6 +227,7 @@ function buyChestItem(itemId) {
   if (u) u.coins = newCoins;
   currentUser.coins = newCoins;
   localStorage.setItem(`coins_${uKey}`, String(newCoins));
+  if (typeof markCoinsWrittenLocal === "function") markCoinsWrittenLocal(currentUser.name);
   localStorage.setItem("cur_user", JSON.stringify(currentUser));
 
   st.inv[item.id] = (st.inv[item.id] || 0) + 1;
@@ -249,6 +254,7 @@ function sellChestItem(itemId) {
   if (u) u.coins = newCoins;
   currentUser.coins = newCoins;
   localStorage.setItem(`coins_${uKey}`, String(newCoins));
+  if (typeof markCoinsWrittenLocal === "function") markCoinsWrittenLocal(currentUser.name);
   localStorage.setItem("cur_user", JSON.stringify(currentUser));
 
   st.inv[item.id] = st.inv[item.id] - 1;
@@ -274,6 +280,7 @@ function withdrawChestSavings() {
   if (u) u.coins = newCoins;
   currentUser.coins = newCoins;
   localStorage.setItem(`coins_${uKey}`, String(newCoins));
+  if (typeof markCoinsWrittenLocal === "function") markCoinsWrittenLocal(currentUser.name);
   localStorage.setItem("cur_user", JSON.stringify(currentUser));
 
   const remainingSavings = Math.max(0, st.liveSavings - wholeCoins);
