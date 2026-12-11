@@ -486,94 +486,97 @@ function _renderShop(main, bSubj, bGroup) {
   `;
 }
 
-function _renderSelectGroup(main, bSubj, bGroup) {
-  if (bSubj) { bSubj.style.display = "flex"; bSubj.innerText = selectedSubject; }
-  if (bGroup) bGroup.style.display = "none";
+function _renderSelectGame(main, bSubj, bGroup) {
+  if (bSubj) { bSubj.style.display = "flex"; }
+  if (bGroup) { bGroup.style.display = "flex"; bGroup.innerText = selectedGroupKey; }
 
+  const vItems = typeof getVocabItems === 'function' ? getVocabItems() : [];
+  const qItems = typeof getQuizItems === 'function' ? getQuizItems() : [];
+  const sItems = typeof getSeqItems === 'function' ? getSeqItems() : [];
+  const quickMode = typeof getQuickChoiceMode === 'function' ? getQuickChoiceMode() : null;
+  const onlyGames = (typeof gamesOnlyMode !== 'undefined' && gamesOnlyMode === true);
   let html = "";
 
-  if (selectedSubject === "Matematika") {
-    let ops = [
-      { id: "FRACTIONS_STEP", title: "Zlomky (Krokově)", desc: "Sčítání a odčítání formou řešení na papíře." },
-      { id: "EXPR_QUADRATIC", title: "Algebraické výrazy", desc: "Zadávej libovolné mezikroky roznásobení (x+a)²." },
-      { id: "EQ_KEYBOARD", title: "Rovnice (Klávesnice)", desc: "Upravuj libovolně obě strany rovnice přes klávesnici." },
-      { id: "EQ_FRACTIONS", title: "Rovnice se zlomky", desc: "Nácvik odstranění zlomku z rovnice." },
-      { id: "ADD_SUB_20_NO", title: "+ a - do 20", desc: "12 + 5, 17 - 4" },
-      { id: "MUL_SMALL", title: "Malá násobilka", desc: "Základy násobení" }
-    ];
-    html += `
-      <h2 style="font-size:18px;margin-bottom:10px;text-align:center;color:var(--col-yellow);">Nekonečný trénink:</h2>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">
-        ${ops.map(o => `
-          <div class="tile" style="flex-direction:row;justify-content:space-between;padding:12px;text-align:left; ${o.id.startsWith('EQ_') || o.id === 'EXPR_QUADRATIC' || o.id === 'FRACTIONS_STEP' ? 'border-color:var(--col-green);' : ''}" onclick="if(typeof startMathPractice==='function') startMathPractice('${o.id}', '${o.title}')">
-            <div><h2 style="${o.id.startsWith('EQ_') || o.id === 'EXPR_QUADRATIC' || o.id === 'FRACTIONS_STEP' ? 'color:var(--col-green);' : ''}">${o.title}</h2><p>${o.desc}</p></div>
-            <span style="color:var(--col-active-tab);font-weight:bold;font-size:20px;">➔</span>
-          </div>
-        `).join('')}
-      </div>
-    `;
-  }
-
-  const groupsMap = {};
-  if (activeItems && activeItems.length > 0) {
-    activeItems.forEach(it => {
-      const k = (typeof viewMode !== 'undefined' && viewMode === "LESSONS") ? it.lesson : it.topic;
-      if (!k) return; if (!groupsMap[k]) groupsMap[k] = { name: k, count: 0, raw: [] };
-      groupsMap[k].count++; groupsMap[k].raw.push(it);
-    });
-
-    const groupsArr = Object.values(groupsMap);
-    window._currentGroupsList = groupsArr;
-
-    let selectedTotalItems = 0;
-    if (typeof selectedMultiGroups !== "undefined" && selectedMultiGroups.size > 0) {
-      groupsArr.forEach(g => {
-        if (selectedMultiGroups.has(g.name)) selectedTotalItems += g.count;
-      });
+  if (!onlyGames) {
+    if (vItems.length > 0 || qItems.length > 0) {
+      html += `
+        <div class="action-btn" style="background:linear-gradient(135deg, #8b5cf6, #3b82f6); border-color:#c4b5fd; margin-bottom:5px; padding:16px; font-size:20px; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);" onclick="if(typeof startSmartMix==='function') startSmartMix()">
+          🧠 SPUSTIT CHYTRÝ TRÉNINK
+        </div>
+      `;
     }
 
     html += `
-      <h2 style="font-size:18px;margin-bottom:10px;text-align:center;color:var(--col-yellow);">${selectedSubject === "Matematika" ? "Úlohy a testy z tabulky:" : "Výběr lekce / tématu:"}</h2>
-      <div class="filter-bar">
-        <button class="toggle-btn ${typeof viewMode !== 'undefined' && viewMode === 'LESSONS' ? 'on' : ''}" onclick="if(typeof viewMode !== 'undefined') { viewMode='LESSONS'; if(typeof selectedMultiGroups!=='undefined') selectedMultiGroups.clear(); renderScreen(); }">Lekce</button>
-        <button class="toggle-btn ${typeof viewMode !== 'undefined' && viewMode === 'TOPICS' ? 'on' : ''}" onclick="if(typeof viewMode !== 'undefined') { viewMode='TOPICS'; if(typeof selectedMultiGroups!=='undefined') selectedMultiGroups.clear(); renderScreen(); }">Témata</button>
+      <div style="margin: 18px 0 10px 0; border-bottom: 2px solid var(--col-card-border); padding-bottom: 5px;">
+        <h3 style="color:var(--col-active-tab); font-size:16px; text-transform:uppercase; letter-spacing:1px;">📚 Studium</h3>
       </div>
-      ${(typeof selectedMultiGroups !== "undefined" && selectedMultiGroups.size > 0) ? `
-        <div style="background:var(--col-card); border:2px solid #8b5cf6; border-radius:12px; padding:10px; margin-bottom:12px;">
-          <div class="action-btn" style="margin-top:0; background:linear-gradient(135deg, #8b5cf6, #3b82f6); border-color:#c4b5fd; font-size:16px; padding:12px;" onclick="startMultiGroupSelection(false)">
-            🧠 SPUSTIT CHYTROU LEKCI (${selectedMultiGroups.size}× · ${selectedTotalItems} úloh)
-          </div>
-          <div style="display:flex; gap:8px; margin-top:8px;">
-            <button class="toggle-btn on" style="flex:1; padding:7px; font-size:13px;" onclick="startMultiGroupSelection(true)">🎮 Ostatní hry z výběru</button>
-            <button class="toggle-btn" style="padding:7px 12px; font-size:13px;" onclick="clearMultiGroups()">✕ Zrušit</button>
-          </div>
-        </div>
-      ` : ''}
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        ${groupsArr.map((g, idx) => {
-          const mPct = (typeof getGroupMasteryPercent === "function") ? getGroupMasteryPercent(g.raw, selectedSubject) : 0;
-          const isChecked = (typeof selectedMultiGroups !== "undefined" && selectedMultiGroups.has(g.name));
-          return `
-            <div class="tile" style="flex-direction:row;align-items:center;gap:10px;padding:10px 12px;${isChecked ? 'border-color:#8b5cf6;box-shadow:0 0 8px rgba(139,92,246,0.35);' : ''}" onclick="if(typeof chooseGroup==='function') chooseGroup(window._currentGroupsList[${idx}].name)">
-              <button type="button" class="toggle-btn ${isChecked ? 'on' : ''}" style="width:32px;height:32px;padding:0;font-size:17px;flex-shrink:0;border-radius:8px;display:flex;align-items:center;justify-content:center;" onclick="toggleMultiGroupByIdx(${idx}, event)" title="Přidat do chytré lekce">
-                ${isChecked ? '✓' : ''}
-              </button>
-              <div style="flex:1;min-width:0;text-align:left;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <h2 style="margin-bottom:0;overflow:hidden;text-overflow:ellipsis;">${g.name}</h2>
-                  <span style="color:var(--col-active-tab);font-size:13px;white-space:nowrap;">${g.count} úloh</span>
-                </div>
-                <div class="bargraph-track" style="height:6px;margin-top:6px;"><div class="bargraph-fill" style="width:${mPct}%;"></div></div>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
+      <div class="grid-2">
     `;
-  } else if (selectedSubject !== "Matematika") {
-    html += `<div style="text-align:center;padding:20px;color:var(--col-text-muted);">V tomto předmětu zatím nejsou žádné úlohy.</div>`;
+    if (vItems.length > 0) {
+      html += `
+        <div class="tile" onclick="if(typeof startGame==='function') startGame('CARDS')"><h2>1. Karty</h2><p>Čtení (${vItems.length})</p></div>
+        <div class="tile" style="border-color:var(--col-green);" onclick="if(typeof startGame==='function') startGame('ADAPTIVE')">
+          <h2 style="color:var(--col-green);">2. Zkoušení</h2><p>${typeof testingDirection !== 'undefined' && testingDirection === 'DIR_OUT' ? '🇨🇿 ➔ Cizí' : 'Cizí ➔ 🇨🇿'}</p>
+        </div>
+        <div class="tile" onclick="if(typeof startGame==='function') startGame('SCRAMBLE')"><h2>3. Skládání</h2><p>Pravopis</p></div>
+      `;
+    }
+    if (qItems.length > 0) {
+      html += `<div class="tile" style="border-color:var(--col-green);" onclick="if(typeof startGame==='function') startGame('QUIZ')"><h2 style="color:var(--col-green);">📝 Kvíz</h2><p>${qItems.length} otázek</p></div>`;
+    }
+    if (sItems.length > 0) {
+      html += `<div class="tile" style="border-color:var(--col-yellow);" onclick="if(typeof openSequenceMenu==='function') openSequenceMenu()"><h2 style="color:var(--col-yellow);">⏱️ Řada na čas</h2><p>${sItems.length} úloh</p></div>`;
+    }
+    html += `</div>`;
   }
 
+  html += `
+    <div style="margin: ${onlyGames ? '6px' : '22px'} 0 10px 0; border-bottom: 2px solid var(--col-card-border); padding-bottom: 5px;">
+      <h3 style="color:var(--col-yellow); font-size:16px; text-transform:uppercase; letter-spacing:1px;">🎮 Hry ${onlyGames ? `(${selectedGroupKey})` : ''}</h3>
+    </div>
+    <div class="grid-2">
+  `;
+
+  const hasGameVocab = vItems.length > 0 || (onlyGames && typeof getGameVocabItems === "function" && getGameVocabItems(3).length > 0);
+  if (hasGameVocab) {
+    html += `
+      <div class="tile" onclick="if(typeof setScreen==='function') setScreen('SELECT_PEXESO_SIZE')"><h2>🃏 Pexeso</h2><p>Hledání dvojic</p></div>
+      <div class="tile" style="border-color:var(--col-green);" onclick="if(typeof startSnakeGame === 'function') startSnakeGame()">
+        <h2 style="color:var(--col-green);">🐍 Had</h2><p>Pravopis na čas</p>
+      </div>
+      <div class="tile" style="border-color:var(--col-active-tab);" onclick="if(typeof startTargetGame === 'function') startTargetGame()">
+        <h2 style="color:var(--col-active-tab);">🎯 Střelba</h2><p>Přetahování na čas</p>
+      </div>
+    `;
+  }
+
+  const translateCheckPool = (typeof getGameVocabItems === "function")
+    ? getGameVocabItems(3, it => it.question.split(' ').length <= 2 && !it.question.includes('.'))
+    : vItems.filter(it => it.question.split(' ').length <= 2 && !it.question.includes('.'));
+  let translateEligible = translateCheckPool.length >= 3;
+
+  if (translateEligible) {
+    html += `
+      <div class="tile" style="border-color:var(--col-orange);" onclick="if(typeof startArcadeGame==='function') startArcadeGame('TRANSLATE')">
+        <h2 style="color:var(--col-orange);">☄️ Padající slova</h2><p>Rychlý překlad</p>
+      </div>
+    `;
+  }
+  if (quickMode) {
+    let modeLabel = quickMode;
+    if (quickMode === "DER_DIE_DAS") modeLabel = "Členy der/die/das";
+    else if (quickMode === "A_AN") modeLabel = "Členy a / an";
+    else if (quickMode === "I_Y") modeLabel = "Doplňování i / y";
+    html += `
+      <div class="tile" style="border-color:var(--col-orange);" onclick="if(typeof startArcadeGame==='function') startArcadeGame('${quickMode}')">
+        <h2 style="color:var(--col-orange);">☄️ Padající slova</h2><p>${modeLabel}</p>
+      </div>
+    `;
+  }
+  if (!hasGameVocab && !translateEligible && !quickMode && (onlyGames || (qItems.length === 0 && sItems.length === 0))) {
+    html += `<div style="grid-column:span 2;text-align:center;padding:20px;color:var(--col-text-muted);">V této lekci nejsou žádná data ke hraní.</div>`;
+  }
+  html += `</div>`;
   main.innerHTML = html;
 }
 
