@@ -295,15 +295,16 @@ function setScreen(scr) {
     hideSystemKeyboard();
     setTimeout(hideSystemKeyboard, 80);
   }
+   if (scr === "CAMPAIGN_HUB" || scr === "SELECT_GROUP" || scr === "SELECT_SUBJECT") {
+  gamesOnlyMode = false;
+}
   if (typeof renderScreen === 'function') renderScreen();
   if (scr === "PLAYING" && typeof isPetToastBlockedNow === "function" && isPetToastBlockedNow()) {
     if (typeof hidePetSpeechToast === "function") hidePetSpeechToast();
   } else if (scr !== "PLAYING" && typeof flushPendingPetDailyFoodToast === "function") {
     flushPendingPetDailyFoodToast();
   }
-  if (scr === "CAMPAIGN_HUB" || scr === "SELECT_GROUP" || scr === "SELECT_SUBJECT") {
-  gamesOnlyMode = false;
-}
+ 
 }
 
 function selectUser(name, grade, targetMinutes) {
