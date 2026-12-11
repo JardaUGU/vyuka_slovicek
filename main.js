@@ -115,10 +115,18 @@ function getGraphemes(str) {
 function getQuickChoiceMode() {
   const s = (selectedSubject || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (s.includes("nemc") || s === "de") {
-    if (getGameVocabItems(3, it => /^(der|die|das)\s/i.test(it.question)).length >= 3) return "DER_DIE_DAS";
+    const deArticleFilter = it => {
+      const clean = it.question.replace(/\s*\([^)]*\)/g, '').trim();
+      return /^(der|die|das)\s+\S+$/i.test(clean) && !/[.?!,]/.test(clean);
+    };
+    if (getGameVocabItems(3, deArticleFilter).length >= 3) return "DER_DIE_DAS";
   }
   if (s.includes("angli") || s === "en" || s.includes("inteligentn")) {
-    if (getGameVocabItems(3, it => /^(a|an)\s/i.test(it.question)).length >= 3) return "A_AN";
+    const enArticleFilter = it => {
+      const clean = it.question.replace(/\s*\([^)]*\)/g, '').trim();
+      return /^(a|an)\s+\S+$/i.test(clean) && !/[.?!,]/.test(clean);
+    };
+    if (getGameVocabItems(3, enArticleFilter).length >= 3) return "A_AN";
   }
   if (s.includes("cest") || s === "cs") {
     if (getGameVocabItems(3, it => it.question.includes('_')).length >= 3) return "I_Y";
