@@ -716,12 +716,21 @@ function _renderCampaignHub(main, bSubj, bGroup) {
       });
     }
 
+    let gamesBtnHtml = "";
+   if (!isLocked) {
+   const hasStoryOnNode = !!(storiesByLesson[l] && storiesByLesson[l].length > 0);
+   const offsetPx = hasStoryOnNode ? (14 + storiesByLesson[l].length * 54) : 14;
+   const gameSide = cx <= CENTER_X ? `left: 100%; margin-left: ${offsetPx}px;` : `right: 100%; margin-right: ${offsetPx}px;`;
+   const gameCls = isCompleted ? "done" : "";
+   gamesBtnHtml = `<div class="map-story-btn map-game-btn ${gameCls}" style="position: absolute; ${gameSide} top: 50%; transform: translateY(-50%); z-index: 10;" onpointerdown="event.stopPropagation();" onclick="event.stopPropagation(); if(typeof openCampaignGames==='function') openCampaignGames('${l.replace(/'/g, "\\'")}');" title="Vybrat hru pro ${l}">🎮</div>`;
+ }
+
     let clickAction = "";
     if (isActive || isCompleted) clickAction = `if(typeof selectedGroupKey !== 'undefined') selectedGroupKey = '${l.replace(/'/g, "\\'")}'; if(typeof startCampaign==='function') startCampaign();`;
 
     mapNodesHtml += `
       <div class="map-node ${nodeClass}" ${isActive ? 'id="active-lesson-node"' : ''} style="position: absolute; left: ${cx}px; top: ${cy}px; transform: translate(-50%, -50%); z-index: 2;" onclick="${clickAction}">
-         ${activeRingHtml}<div class="map-label ${isActive ? 'active' : ''}">${labelText}</div>${icon}${storyHtml}
+         ${activeRingHtml}<div class="map-label ${isActive ? 'active' : ''}">${labelText}</div>${icon}${storyHtml}${gamesBtnHtml}
       </div>`;
   });
 
@@ -803,7 +812,11 @@ function _renderSelectGame(main, bSubj, bGroup) {
     `;
   }
 
-  let translateEligible = vItems.filter(it => it.question.split(' ').length <= 2 && !it.question.includes('.')).length >= 3;
+  const translateCheckPool = (typeof getGameVocabItems === "function")
+  ? getGameVocabItems(3, it => it.question.split(' ').length <= 2 && !it.question.includes('.'))
+  : vItems.filter(it => it.question.split(' ').length <= 2 && !it.question.includes('.'));
+let translateEligible = translateCheckPool.length >= 3;
+  
   if (translateEligible) {
     html += `
       <div class="tile" style="border-color:var(--col-orange);" onclick="if(typeof startArcadeGame==='function') startArcadeGame('TRANSLATE')">
