@@ -717,7 +717,7 @@ function _renderCampaignHub(main, bSubj, bGroup) {
     }
 
     let gamesBtnHtml = "";
-   if (!isLocked) {
+   if (isActive) {
    const hasStoryOnNode = !!(storiesByLesson[l] && storiesByLesson[l].length > 0);
    const offsetPx = hasStoryOnNode ? (14 + storiesByLesson[l].length * 54) : 14;
    const gameSide = cx <= CENTER_X ? `left: 100%; margin-left: ${offsetPx}px;` : `right: 100%; margin-right: ${offsetPx}px;`;
