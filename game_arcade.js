@@ -14,9 +14,15 @@ function getFilteredArcadeDeck(mode, isCampaign) {
   if (mode === "TRANSLATE") {
     filterFn = it => it.question.split(' ').length <= 2 && !it.question.includes('.');
   } else if (mode === "ARTICLES" || mode === "CLASSIC_DER_DIE_DAS") {
-    filterFn = it => /^(der|die|das)\s/i.test(it.question);
+    filterFn = it => {
+      const clean = it.question.replace(/\s*\([^)]*\)/g, '').trim();
+      return /^(der|die|das)\s+\S+$/i.test(clean) && !/[.?!,]/.test(clean);
+    };
   } else if (mode === "CLASSIC_A_AN") {
-    filterFn = it => /^(a|an)\s/i.test(it.question);
+    filterFn = it => {
+      const clean = it.question.replace(/\s*\([^)]*\)/g, '').trim();
+      return /^(a|an)\s+\S+$/i.test(clean) && !/[.?!,]/.test(clean);
+    };
   } else if (mode === "CLASSIC_I_Y") {
     filterFn = it => it.question.includes('_');
   }
@@ -30,7 +36,6 @@ function getFilteredArcadeDeck(mode, isCampaign) {
     : (filterFn ? getVocabItems().filter(filterFn) : [...getVocabItems()]);
   return list.sort(() => Math.random() - 0.5);
 }
-
 function startArcadeGame(overrideMode) {
   stopArcadeLoop();
   isCampaignMinigame = false;
