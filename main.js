@@ -29,6 +29,7 @@ let selectedSubject = "";
 let selectedGroupKey = "";
 let activeItems = [];
 let selectedGame = "";
+let gamesOnlyMode = false;
 let selectedSeqIndex = 0;
 let testingDirection = localStorage.getItem("testing_dir") || "DIR_OUT";
 
@@ -300,6 +301,9 @@ function setScreen(scr) {
   } else if (scr !== "PLAYING" && typeof flushPendingPetDailyFoodToast === "function") {
     flushPendingPetDailyFoodToast();
   }
+  if (scr === "CAMPAIGN_HUB" || scr === "SELECT_GROUP" || scr === "SELECT_SUBJECT") {
+  gamesOnlyMode = false;
+}
 }
 
 function selectUser(name, grade, targetMinutes) {
@@ -374,6 +378,7 @@ function isCampaignSubject(subj) {
 }
 
 function openCampaignGames(lessonName) {
+  gamesOnlyMode = true;
   selectedGroupKey = lessonName;
   const userG = parseInt(currentUser.grade) || 2;
   activeItems = (appData.items || []).filter(it =>
