@@ -24,7 +24,7 @@ function renderScreen() {
 
     if (bSubj) {
       bSubj.onclick = () => {
-        if (["SHOP", "ADVENT"].includes(currentScreen)) return;
+        if (["SHOP", "ADVENT", "REQUESTS"].includes(currentScreen)) return;
         if (["AVATAR_SHOP", "CHEST", "PETS"].includes(currentScreen)) { setScreen("SHOP"); return; }
         const sLow = (selectedSubject || "").toLowerCase();
         if (sLow.includes("cesta") || sLow.includes("postupn") || sLow.includes("inteligentn")) setScreen("CAMPAIGN_HUB");
@@ -53,9 +53,10 @@ function renderScreen() {
     }
     else if (currentScreen === "ADVENT") {
       if (typeof renderAdventScreen === "function") renderAdventScreen(main, bSubj, bGroup);
-    } else if (currentScreen === "REQUESTS") {
-   _renderRequestsScreen(main, bSubj, bGroup);
-     }
+    }
+    else if (currentScreen === "REQUESTS") {
+      _renderRequestsScreen(main, bSubj, bGroup);
+    }
     else if (currentScreen === "CHEST") {
       if (typeof renderChestScreen === "function") renderChestScreen(main, bSubj, bGroup);
     }
@@ -208,21 +209,6 @@ function _renderSelectUser(main, bSubj, bGroup) {
   }
 
   html += (typeof renderWeeklyLeaderboardBox === 'function' ? renderWeeklyLeaderboardBox() : '');
-
-  const reqCount = (typeof appData !== 'undefined' && Array.isArray(appData.requests)) ? appData.requests.length : 0;
-html += `
-  <div class="tile" style="margin-top:12px; border-color:var(--col-active-tab); flex-direction:row; justify-content:space-between; padding:12px 14px;" onclick="setScreen('REQUESTS')">
-    <div style="display:flex; align-items:center; gap:10px;">
-      <span style="font-size:24px;">💡</span>
-      <div style="text-align:left;">
-        <h2 style="font-size:15px; color:var(--col-active-tab); margin-bottom:2px;">Požadavky na vylepšení</h2>
-        <p style="font-size:12px;">Napiš nápad nebo chybu (${reqCount} v seznamu)</p>
-      </div>
-    </div>
-    <span style="font-size:18px; color:var(--col-active-tab); font-weight:bold;">➔</span>
-  </div>
-`;
-  
   main.innerHTML = html;
 }
 
@@ -342,6 +328,21 @@ function _renderSelectSubject(main, bSubj, bGroup) {
   });
 
   html += `</div>`;
+
+  const reqCount = (typeof appData !== 'undefined' && Array.isArray(appData.requests)) ? appData.requests.length : 0;
+  html += `
+    <div class="tile" style="margin-top:12px; border-color:var(--col-active-tab); flex-direction:row; justify-content:space-between; padding:12px 14px;" onclick="setScreen('REQUESTS')">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span style="font-size:24px;">💡</span>
+        <div style="text-align:left;">
+          <h2 style="font-size:15px; color:var(--col-active-tab); margin-bottom:2px;">Požadavky na vylepšení</h2>
+          <p style="font-size:12px;">Napiš nápad nebo chybu (${reqCount} v seznamu)</p>
+        </div>
+      </div>
+      <span style="font-size:18px; color:var(--col-active-tab); font-weight:bold;">➔</span>
+    </div>
+  `;
+
   main.innerHTML = html;
 }
 
@@ -716,12 +717,21 @@ function _renderCampaignHub(main, bSubj, bGroup) {
       });
     }
 
+    let gamesBtnHtml = "";
+    if (isActive) {
+      const hasStoryOnNode = !!(storiesByLesson[l] && storiesByLesson[l].length > 0);
+      const offsetPx = hasStoryOnNode ? (14 + storiesByLesson[l].length * 54) : 14;
+      const gameSide = cx <= CENTER_X ? `left: 100%; margin-left: ${offsetPx}px;` : `right: 100%; margin-right: ${offsetPx}px;`;
+      const gameCls = isCompleted ? "done" : "";
+      gamesBtnHtml = `<div class="map-story-btn map-game-btn ${gameCls}" style="position: absolute; ${gameSide} top: 50%; transform: translateY(-50%); z-index: 10;" onpointerdown="event.stopPropagation();" onclick="event.stopPropagation(); if(typeof openCampaignGames==='function') openCampaignGames('${l.replace(/'/g, "\\'")}');" title="Vybrat hru pro ${l}">🎮</div>`;
+    }
+
     let clickAction = "";
     if (isActive || isCompleted) clickAction = `if(typeof selectedGroupKey !== 'undefined') selectedGroupKey = '${l.replace(/'/g, "\\'")}'; if(typeof startCampaign==='function') startCampaign();`;
 
     mapNodesHtml += `
       <div class="map-node ${nodeClass}" ${isActive ? 'id="active-lesson-node"' : ''} style="position: absolute; left: ${cx}px; top: ${cy}px; transform: translate(-50%, -50%); z-index: 2;" onclick="${clickAction}">
-         ${activeRingHtml}<div class="map-label ${isActive ? 'active' : ''}">${labelText}</div>${icon}${storyHtml}
+         ${activeRingHtml}<div class="map-label ${isActive ? 'active' : ''}">${labelText}</div>${icon}${storyHtml}${gamesBtnHtml}
       </div>`;
   });
 
@@ -752,46 +762,52 @@ function _renderSelectGame(main, bSubj, bGroup) {
   const qItems = typeof getQuizItems === 'function' ? getQuizItems() : [];
   const sItems = typeof getSeqItems === 'function' ? getSeqItems() : [];
   const quickMode = typeof getQuickChoiceMode === 'function' ? getQuickChoiceMode() : null;
+  const isCestaSubj = /cesta|postupn|inteligentn/i.test(selectedSubject || '');
+  const onlyGames = (typeof gamesOnlyMode !== 'undefined' && gamesOnlyMode === true) || isCestaSubj;
   let html = "";
 
-  if (vItems.length > 0 || qItems.length > 0) {
+  if (!onlyGames) {
+    if (vItems.length > 0 || qItems.length > 0) {
+      html += `
+        <div class="action-btn" style="background:linear-gradient(135deg, #8b5cf6, #3b82f6); border-color:#c4b5fd; margin-bottom:5px; padding:16px; font-size:20px; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);" onclick="if(typeof startSmartMix==='function') startSmartMix()">
+          🧠 SPUSTIT CHYTRÝ TRÉNINK
+        </div>
+      `;
+    }
+
     html += `
-      <div class="action-btn" style="background:linear-gradient(135deg, #8b5cf6, #3b82f6); border-color:#c4b5fd; margin-bottom:5px; padding:16px; font-size:20px; box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);" onclick="if(typeof startSmartMix==='function') startSmartMix()">
-        🧠 SPUSTIT CHYTRÝ TRÉNINK
+      <div style="margin: 18px 0 10px 0; border-bottom: 2px solid var(--col-card-border); padding-bottom: 5px;">
+        <h3 style="color:var(--col-active-tab); font-size:16px; text-transform:uppercase; letter-spacing:1px;">📚 Studium</h3>
       </div>
+      <div class="grid-2">
     `;
+    if (vItems.length > 0) {
+      html += `
+        <div class="tile" onclick="if(typeof startGame==='function') startGame('CARDS')"><h2>1. Karty</h2><p>Čtení (${vItems.length})</p></div>
+        <div class="tile" style="border-color:var(--col-green);" onclick="if(typeof startGame==='function') startGame('ADAPTIVE')">
+          <h2 style="color:var(--col-green);">2. Zkoušení</h2><p>${typeof testingDirection !== 'undefined' && testingDirection === 'DIR_OUT' ? '🇨🇿 ➔ Cizí' : 'Cizí ➔ 🇨🇿'}</p>
+        </div>
+        <div class="tile" onclick="if(typeof startGame==='function') startGame('SCRAMBLE')"><h2>3. Skládání</h2><p>Pravopis</p></div>
+      `;
+    }
+    if (qItems.length > 0) {
+      html += `<div class="tile" style="border-color:var(--col-green);" onclick="if(typeof startGame==='function') startGame('QUIZ')"><h2 style="color:var(--col-green);">📝 Kvíz</h2><p>${qItems.length} otázek</p></div>`;
+    }
+    if (sItems.length > 0) {
+      html += `<div class="tile" style="border-color:var(--col-yellow);" onclick="if(typeof openSequenceMenu==='function') openSequenceMenu()"><h2 style="color:var(--col-yellow);">⏱️ Řada na čas</h2><p>${sItems.length} úloh</p></div>`;
+    }
+    html += `</div>`;
   }
 
   html += `
-    <div style="margin: 18px 0 10px 0; border-bottom: 2px solid var(--col-card-border); padding-bottom: 5px;">
-      <h3 style="color:var(--col-active-tab); font-size:16px; text-transform:uppercase; letter-spacing:1px;">📚 Studium</h3>
+    <div style="margin: ${onlyGames ? '6px' : '22px'} 0 10px 0; border-bottom: 2px solid var(--col-card-border); padding-bottom: 5px;">
+      <h3 style="color:var(--col-yellow); font-size:16px; text-transform:uppercase; letter-spacing:1px;">🎮 Hry ${onlyGames ? `(${selectedGroupKey})` : ''}</h3>
     </div>
     <div class="grid-2">
   `;
-  if (vItems.length > 0) {
-    html += `
-      <div class="tile" onclick="if(typeof startGame==='function') startGame('CARDS')"><h2>1. Karty</h2><p>Čtení (${vItems.length})</p></div>
-      <div class="tile" style="border-color:var(--col-green);" onclick="if(typeof startGame==='function') startGame('ADAPTIVE')">
-        <h2 style="color:var(--col-green);">2. Zkoušení</h2><p>${typeof testingDirection !== 'undefined' && testingDirection === 'DIR_OUT' ? '🇨🇿 ➔ Cizí' : 'Cizí ➔ 🇨🇿'}</p>
-      </div>
-      <div class="tile" onclick="if(typeof startGame==='function') startGame('SCRAMBLE')"><h2>3. Skládání</h2><p>Pravopis</p></div>
-    `;
-  }
-  if (qItems.length > 0) {
-    html += `<div class="tile" style="border-color:var(--col-green);" onclick="if(typeof startGame==='function') startGame('QUIZ')"><h2 style="color:var(--col-green);">📝 Kvíz</h2><p>${qItems.length} otázek</p></div>`;
-  }
-  if (sItems.length > 0) {
-    html += `<div class="tile" style="border-color:var(--col-yellow);" onclick="if(typeof openSequenceMenu==='function') openSequenceMenu()"><h2 style="color:var(--col-yellow);">⏱️ Řada na čas</h2><p>${sItems.length} úloh</p></div>`;
-  }
-  html += `</div>`;
 
-  html += `
-    <div style="margin: 22px 0 10px 0; border-bottom: 2px solid var(--col-card-border); padding-bottom: 5px;">
-      <h3 style="color:var(--col-yellow); font-size:16px; text-transform:uppercase; letter-spacing:1px;">🎮 Hry</h3>
-    </div>
-    <div class="grid-2">
-  `;
-  if (vItems.length > 0) {
+  const hasGameVocab = vItems.length > 0 || (onlyGames && typeof getGameVocabItems === "function" && getGameVocabItems(3).length > 0);
+  if (hasGameVocab) {
     html += `
       <div class="tile" onclick="if(typeof setScreen==='function') setScreen('SELECT_PEXESO_SIZE')"><h2>🃏 Pexeso</h2><p>Hledání dvojic</p></div>
       <div class="tile" style="border-color:var(--col-green);" onclick="if(typeof startSnakeGame === 'function') startSnakeGame()">
@@ -803,7 +819,11 @@ function _renderSelectGame(main, bSubj, bGroup) {
     `;
   }
 
-  let translateEligible = vItems.filter(it => it.question.split(' ').length <= 2 && !it.question.includes('.')).length >= 3;
+  const translateCheckPool = (typeof getGameVocabItems === "function")
+    ? getGameVocabItems(3, it => it.question.split(' ').length <= 2 && !it.question.includes('.'))
+    : vItems.filter(it => it.question.split(' ').length <= 2 && !it.question.includes('.'));
+  let translateEligible = translateCheckPool.length >= 3;
+
   if (translateEligible) {
     html += `
       <div class="tile" style="border-color:var(--col-orange);" onclick="if(typeof startArcadeGame==='function') startArcadeGame('TRANSLATE')">
@@ -822,7 +842,7 @@ function _renderSelectGame(main, bSubj, bGroup) {
       </div>
     `;
   }
-  if (vItems.length === 0 && qItems.length === 0 && sItems.length === 0) {
+  if (!hasGameVocab && !translateEligible && !quickMode && (onlyGames || (qItems.length === 0 && sItems.length === 0))) {
     html += `<div style="grid-column:span 2;text-align:center;padding:20px;color:var(--col-text-muted);">V této lekci nejsou žádná data ke hraní.</div>`;
   }
   html += `</div>`;
@@ -925,6 +945,7 @@ function renderXpLevelCard(userName) {
         <span>${info.pct} %</span>
       </div>
       <div style="font-size:11px; color:var(--col-text-muted); margin-top:6px; text-align:center;">${bonusText}</div>
+      ${formulaHint}
     </div>
   `;
 }

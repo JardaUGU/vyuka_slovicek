@@ -59,10 +59,13 @@ function startTargetGame(keepSameSet = false) {
   stopTargetTimer();
   if (typeof isCampaignMinigame !== "undefined") isCampaignMinigame = false;
 
-  const allEligible = getVocabItems().filter(it => {
-    const clean = it.question.replace(/\s*\([^)]*\)/g, '').trim();
-    return clean.split(/\s+/).length <= 3 && clean.length <= 20;
-  });
+  const targetFilter = it => {
+  const clean = it.question.replace(/\s*\([^)]*\)/g, '').trim();
+  return clean.split(/\s+/).length <= 3 && clean.length <= 20;
+};
+const allEligible = (typeof getGameVocabItems === "function")
+  ? getGameVocabItems(15, targetFilter)
+  : getVocabItems().filter(targetFilter);
 
   if (allEligible.length < 3) {
     alert("V této lekci je příliš málo krátkých slov pro Střelbu na terč.");

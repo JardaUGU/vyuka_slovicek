@@ -29,6 +29,7 @@ let selectedSubject = "";
 let selectedGroupKey = "";
 let activeItems = [];
 let selectedGame = "";
+let gamesOnlyMode = false;
 let selectedSeqIndex = 0;
 let testingDirection = localStorage.getItem("testing_dir") || "DIR_OUT";
 
@@ -113,11 +114,24 @@ function getGraphemes(str) {
 }
 
 function getQuickChoiceMode() {
-  const vItems = getVocabItems();
   const s = (selectedSubject || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if (s.includes("nemc") || s === "de") { if (vItems.filter(it => /^(der|die|das)\s/i.test(it.question)).length >= 3) return "DER_DIE_DAS"; }
-  if (s.includes("angli") || s === "en" || s.includes("inteligentn")) { if (vItems.filter(it => /^(a|an)\s/i.test(it.question)).length >= 3) return "A_AN"; }
-  if (s.includes("cest") || s === "cs") { if (vItems.filter(it => it.question.includes('_')).length >= 3) return "I_Y"; }
+  if (s.includes("nemc") || s === "de") {
+    const deArticleFilter = it => {
+      const clean = it.question.replace(/\s*\([^)]*\)/g, '').trim();
+      return /^(der|die|das)\s+\S+$/i.test(clean) && !/[.?!,]/.test(clean);
+    };
+    if (getGameVocabItems(3, deArticleFilter).length >= 3) return "DER_DIE_DAS";
+  }
+  if (s.includes("angli") || s === "en" || s.includes("inteligentn")) {
+    const enArticleFilter = it => {
+      const clean = it.question.replace(/\s*\([^)]*\)/g, '').trim();
+      return /^(a|an)\s+\S+$/i.test(clean) && !/[.?!,]/.test(clean);
+    };
+    if (getGameVocabItems(3, enArticleFilter).length >= 3) return "A_AN";
+  }
+  if (s.includes("cest") || s === "cs") {
+    if (getGameVocabItems(3, it => it.question.includes('_')).length >= 3) return "I_Y";
+  }
   return null;
 }
 
@@ -281,12 +295,16 @@ function setScreen(scr) {
     hideSystemKeyboard();
     setTimeout(hideSystemKeyboard, 80);
   }
+   if (scr === "CAMPAIGN_HUB" || scr === "SELECT_GROUP" || scr === "SELECT_SUBJECT") {
+  gamesOnlyMode = false;
+}
   if (typeof renderScreen === 'function') renderScreen();
   if (scr === "PLAYING" && typeof isPetToastBlockedNow === "function" && isPetToastBlockedNow()) {
     if (typeof hidePetSpeechToast === "function") hidePetSpeechToast();
   } else if (scr !== "PLAYING" && typeof flushPendingPetDailyFoodToast === "function") {
     flushPendingPetDailyFoodToast();
   }
+ 
 }
 
 function selectUser(name, grade, targetMinutes) {
@@ -353,6 +371,61 @@ function chooseGroup(groupName) {
   selectedGroupKey = groupName; const userG = parseInt(currentUser.grade) || 2;
   activeItems = (appData.items || []).filter(it => it.subject === selectedSubject && isItemAllowedForGrade(it, userG) && (viewMode === "LESSONS" ? it.lesson : it.topic) === groupName);
   setScreen("SELECT_GAME");
+}
+
+function isCampaignSubject(subj) {
+  const sLow = (subj || "").toLowerCase();
+  return sLow.includes("cesta") || sLow.includes("postupn") || sLow.includes("inteligentn");
+}
+
+function openCampaignGames(lessonName) {
+  gamesOnlyMode = true;
+  selectedGroupKey = lessonName;
+  const userG = parseInt(currentUser.grade) || 2;
+  activeItems = (appData.items || []).filter(it =>
+    it.subject === selectedSubject &&
+    isItemAllowedForGrade(it, userG) &&
+    it.lesson === lessonName
+  );
+  setScreen("SELECT_GAME");
+}
+
+// Vezme vhodná slovíčka z vybrané lekce a při nedostatku doplňuje od konce z předchozích lekcí
+function getGameVocabItems(minCount = 18, filterFn = null) {
+  let primary = getVocabItems();
+  if (typeof filterFn === "function") primary = primary.filter(filterFn);
+  if (!isCampaignSubject(selectedSubject) || !currentUser || primary.length >= minCount) {
+    return primary;
+  }
+
+  const userG = parseInt(currentUser.grade) || 2;
+  const allSubjVocab = (appData.items || []).filter(it =>
+    it.subject === selectedSubject &&
+    isItemAllowedForGrade(it, userG) &&
+    it.type === "SLOVO"
+  );
+  const lessons = [...new Set(allSubjVocab.map(it => it.lesson))].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+  );
+  const curIdx = lessons.indexOf(selectedGroupKey);
+  if (curIdx <= 0) return primary;
+
+  const seenQ = new Set(primary.map(it => it.question));
+  const result = [...primary];
+
+  for (let i = curIdx - 1; i >= 0 && result.length < minCount; i--) {
+    let prevWords = allSubjVocab.filter(it => it.lesson === lessons[i]);
+    if (typeof filterFn === "function") prevWords = prevWords.filter(filterFn);
+    prevWords = prevWords.sort(() => Math.random() - 0.5);
+    for (const w of prevWords) {
+      if (result.length >= minCount) break;
+      if (!seenQ.has(w.question)) {
+        seenQ.add(w.question);
+        result.push(w);
+      }
+    }
+  }
+  return result;
 }
 
 function openSequenceMenu() {

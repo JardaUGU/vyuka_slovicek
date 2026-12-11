@@ -123,12 +123,13 @@ function startSnakeGame() {
   stopSnakeLoop();
   if (typeof isCampaignMinigame !== "undefined") isCampaignMinigame = false;
 
-  const vItems = getVocabItems();
-  snakeDeck = vItems.filter(it => {
-    let clean = it.question.replace(/\s*\([^)]*\)/g, '').replace(/\u0301/g, '').replace(/^(der|die|das|ein|eine|el|la|los|las|un|una)\s+/i, '').trim();
-    return clean.split(/\s+/).length === 1 && clean.length >= 2 && clean.length <= 10 && !clean.includes('.');
-  }).sort(() => Math.random() - 0.5);
-
+  const snakeFilter = it => {
+  let clean = it.question.replace(/\s*\([^)]*\)/g, '').replace(/\u0301/g, '').replace(/^(der|die|das|ein|eine|el|la|los|las|un|una)\s+/i, '').trim();
+  return clean.split(/\s+/).length === 1 && clean.length >= 2 && clean.length <= 10 && !clean.includes('.');
+};
+  
+snakeDeck = ((typeof getGameVocabItems === "function") ? getGameVocabItems(18, snakeFilter) : getVocabItems().filter(snakeFilter))
+  .sort(() => Math.random() - 0.5);
   if (snakeDeck.length === 0) {
     alert("V této lekci nejsou žádná vhodná jednoslovná slovíčka pro hada.");
     return;

@@ -23,7 +23,7 @@ function startPexesoGame(pairCount) {
   isCampaignMinigame = false;
   pexesoPairCount = pairCount; 
   selectedGame = "PEXESO";
-  const vItems = getVocabItems();
+  const vItems = (typeof getGameVocabItems === "function") ? getGameVocabItems(Math.max(12, pairCount * 2)) : getVocabItems();
   const count = Math.min(pexesoPairCount, vItems.length);
   const shuffled = [...vItems].sort(() => Math.random() - 0.5).slice(0, count);
   initPexesoBoard(shuffled);
