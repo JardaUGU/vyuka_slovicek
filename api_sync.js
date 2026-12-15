@@ -303,6 +303,9 @@ function syncAllUsersAdventFromCloud(usersArr) {
   usersArr.forEach(u => {
     if (!u || !u.name) return;
     const uKey = u.name.toLowerCase().trim();
+    const writeTs = Number(localStorage.getItem(`advent_write_ts_${uKey}`) || 0);
+    const preferLocal = (Date.now() - writeTs < 25000);
+
     let localObj = { year: curYear, days: [] };
     try {
       const raw = JSON.parse(localStorage.getItem(`advent_days_${uKey}`) || 'null');
@@ -329,9 +332,18 @@ function syncAllUsersAdventFromCloud(usersArr) {
       if (rawE && rawE.year === curYear) localEarned = rawE;
     } catch (e) {}
     const cloudEarned = (u.adventYear === curYear && u.adventEarned !== undefined) ? Number(u.adventEarned) || 0 : 0;
-    const bestEarned = Math.min(24, Math.max(localEarned.count || 0, cloudEarned, mergedDays.length));
+    const bestEarned = preferLocal
+      ? Math.min(24, Math.max(localEarned.count || 0, mergedDays.length))
+      : Math.min(24, Math.max(localEarned.count || 0, cloudEarned, mergedDays.length));
     localStorage.setItem(`advent_earned_${uKey}`, JSON.stringify({ year: curYear, count: bestEarned }));
     u.adventEarned = bestEarned;
+
+    if (preferLocal) {
+      const lBank = localStorage.getItem(`advent_bank_${uKey}`);
+      if (lBank !== null) u.adventBankStr = lBank;
+    } else if (u.adventBankStr !== undefined) {
+      localStorage.setItem(`advent_bank_${uKey}`, String(u.adventBankStr || ''));
+    }
   });
 }
 
