@@ -4,6 +4,17 @@
 let arcadeMode = "";
 let arcadeCurrentOptions = [];
 let arcadeDeck = [], arcadeCurrent = null, arcadeLives = 3, arcadeScore = 0, arcadeLevel = 1, arcadeY = 0, arcadeX = 50, arcadeSpeed = 0.8, arcadeAnimId = null, arcadeState = "PLAYING";
+let lastArcadeCorrectIdx = -1, arcadeSameSlotCount = 0;
+let lastArcadeAnsKey = "", arcadeSameAnsCount = 0;
+
+function shuffleArr(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
 function stopArcadeLoop() {
   if (arcadeAnimId) { cancelAnimationFrame(arcadeAnimId); arcadeAnimId = null; }
@@ -29,16 +40,19 @@ function getFilteredArcadeDeck(mode, isCampaign) {
 
   if (isCampaign) {
     const src = campaignMinigamePool || [];
-    return (filterFn ? src.filter(filterFn) : [...src]).sort(() => Math.random() - 0.5);
+    return shuffleArr(filterFn ? src.filter(filterFn) : src);
   }
   const list = (typeof getGameVocabItems === "function")
-    ? getGameVocabItems(20, filterFn)
-    : (filterFn ? getVocabItems().filter(filterFn) : [...getVocabItems()]);
-  return list.sort(() => Math.random() - 0.5);
+    ? getGameVocabItems(40, filterFn)
+    : (filterFn ? getVocabItems().filter(filterFn) : getVocabItems());
+  return shuffleArr(list);
 }
+
 function startArcadeGame(overrideMode) {
   stopArcadeLoop();
   isCampaignMinigame = false;
+  lastArcadeCorrectIdx = -1; arcadeSameSlotCount = 0;
+  lastArcadeAnsKey = ""; arcadeSameAnsCount = 0;
 
   let mode = overrideMode;
   if (!mode) mode = getQuickChoiceMode();
@@ -55,6 +69,9 @@ function startArcadeGame(overrideMode) {
 
 function startCampaignArcade(mode) {
   stopArcadeLoop();
+  lastArcadeCorrectIdx = -1; arcadeSameSlotCount = 0;
+  lastArcadeAnsKey = ""; arcadeSameAnsCount = 0;
+
   arcadeMode = mode;
   arcadeDeck = getFilteredArcadeDeck(mode, true);
 
@@ -64,6 +81,17 @@ function startCampaignArcade(mode) {
   spawnArcadeWord();
 }
 
+function getArcadeItemAnswerKey(item) {
+  if (!item) return "";
+  if (arcadeMode === "ARTICLES" || arcadeMode.includes("DER_DIE_DAS") || arcadeMode.includes("A_AN")) {
+    return item.question.trim().split(/\s+/)[0].toLowerCase();
+  }
+  if (arcadeMode.includes("I_Y")) {
+    return item.answer.trim().toLowerCase();
+  }
+  return "";
+}
+
 function spawnArcadeWord() {
   if (arcadeLives <= 0) { arcadeState = "GAMEOVER"; stopArcadeLoop(); renderActiveGame(); return; }
   if (arcadeDeck.length === 0) {
@@ -71,22 +99,48 @@ function spawnArcadeWord() {
   }
   arcadeCurrent = arcadeDeck.pop();
   if (!arcadeCurrent) { arcadeState = "GAMEOVER"; stopArcadeLoop(); renderActiveGame(); return; }
+
+  // Zabrání sérii 3+ stejných členů (der/die/das, a/an) po sobě
+  const ansKey = getArcadeItemAnswerKey(arcadeCurrent);
+  if (ansKey && ansKey === lastArcadeAnsKey && arcadeSameAnsCount >= 2 && arcadeDeck.length > 0) {
+    const diffIdx = arcadeDeck.findIndex(it => getArcadeItemAnswerKey(it) !== lastArcadeAnsKey);
+    if (diffIdx !== -1) {
+      const alt = arcadeDeck.splice(diffIdx, 1)[0];
+      arcadeDeck.unshift(arcadeCurrent);
+      arcadeCurrent = alt;
+    }
+  }
+  const finalKey = getArcadeItemAnswerKey(arcadeCurrent);
+  if (finalKey && finalKey === lastArcadeAnsKey) arcadeSameAnsCount++;
+  else { lastArcadeAnsKey = finalKey; arcadeSameAnsCount = 1; }
+
   arcadeY = 5;
-  arcadeX = Math.floor(Math.random() * 40) + 30;
+  arcadeX = Math.floor(Math.random() * 52) + 24;
   arcadeState = "PLAYING";
 
   if (arcadeMode === "TRANSLATE") {
     let poolToUse = isCampaignMinigame
       ? campaignMinigamePool
       : ((typeof getGameVocabItems === "function")
-          ? getGameVocabItems(20, it => it.question.split(' ').length <= 2 && !it.question.includes('.'))
+          ? getGameVocabItems(40, it => it.question.split(' ').length <= 2 && !it.question.includes('.'))
           : getVocabItems().filter(it => it.question.split(' ').length <= 2 && !it.question.includes('.')));
-    let uniqueWrong = [...new Set(
+    let uniqueWrong = shuffleArr([...new Set(
       poolToUse
         .filter(it => it.question !== arcadeCurrent.question && cleanCzechTranslation(it.answer) !== cleanCzechTranslation(arcadeCurrent.answer))
         .map(o => o.question)
-    )].sort(() => Math.random() - 0.5).slice(0, 2);
-    arcadeCurrentOptions = [arcadeCurrent.question, ...uniqueWrong].sort(() => Math.random() - 0.5);
+    )]).slice(0, 2);
+
+    arcadeCurrentOptions = shuffleArr([arcadeCurrent.question, ...uniqueWrong]);
+
+    // Zabrání tomu, aby správná odpověď byla na stejném tlačítku 3× za sebou
+    let cIdx = arcadeCurrentOptions.indexOf(arcadeCurrent.question);
+    if (cIdx === lastArcadeCorrectIdx && arcadeSameSlotCount >= 2 && arcadeCurrentOptions.length > 1) {
+      const otherIdx = (cIdx + 1 + Math.floor(Math.random() * (arcadeCurrentOptions.length - 1))) % arcadeCurrentOptions.length;
+      [arcadeCurrentOptions[cIdx], arcadeCurrentOptions[otherIdx]] = [arcadeCurrentOptions[otherIdx], arcadeCurrentOptions[cIdx]];
+      cIdx = otherIdx;
+    }
+    if (cIdx === lastArcadeCorrectIdx) arcadeSameSlotCount++;
+    else { lastArcadeCorrectIdx = cIdx; arcadeSameSlotCount = 1; }
   }
 
   renderActiveGame();
