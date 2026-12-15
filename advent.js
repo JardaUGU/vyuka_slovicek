@@ -177,19 +177,19 @@ function grantDailyAdventCredit(userName) {
   }
 }
 
-function redeemAdventBank() {
-  if (!currentUser) return;
+function redeemAdventBank(silent = false) {
+  if (!currentUser) return false;
   const ctx = getAdventContext();
-  if (!ctx.isDecember) return;
+  if (!ctx.isDecember) return false;
 
   const st = getUserAdventState(currentUser.name);
   if (st.earned >= ctx.maxDayAllowed) {
-    alert("Všechna okénka až do dnešního dne už máš odemčená! Zítra přibude další.");
-    return;
+    if (!silent) alert("Všechna okénka až do dnešního dne už máš odemčená! Zítra přibude další.");
+    return false;
   }
   if (st.bankMin < st.targetMin) {
-    alert(`Potřebuješ alespoň ${st.targetMin} minut navíc v bance (máš ${st.bankMin} min).`);
-    return;
+    if (!silent) alert(`Potřebuješ alespoň ${st.targetMin} minut navíc v bance (máš ${st.bankMin} min).`);
+    return false;
   }
 
   const uKey = currentUser.name.toLowerCase().trim();
@@ -208,7 +208,7 @@ function redeemAdventBank() {
     u.adventEarned = newEarned;
   }
 
-  if (typeof sndOk === "function") sndOk();
+  if (!silent && typeof sndOk === "function") sndOk();
 
   try {
     const fd = new URLSearchParams();
@@ -220,7 +220,8 @@ function redeemAdventBank() {
     else fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true });
   } catch (e) {}
 
-  if (typeof renderScreen === "function") renderScreen();
+  if (!silent && typeof renderScreen === "function") renderScreen();
+  return true;
 }
 
 function claimAdventDay(dayNum) {
@@ -229,17 +230,21 @@ function claimAdventDay(dayNum) {
   if (!ctx.isDecember) { alert("Adventní kalendář se otevírá od 1. prosince!"); return; }
   if (dayNum < 1 || dayNum > ctx.maxDayAllowed) { alert(`Okénko ${dayNum}. 12. se odemkne až ${dayNum}. prosince!`); return; }
 
-  const st = getUserAdventState(currentUser.name);
+  let st = getUserAdventState(currentUser.name);
   if (st.days.includes(dayNum)) return;
 
   const available = getAdventAvailableCount(currentUser.name);
   if (available <= 0) {
     if (st.earned < ctx.maxDayAllowed && st.bankMin >= st.targetMin) {
-      alert(`Máš ${st.bankMin} min navíc v bance! Klikni nejdřív na zelené tlačítko nahoře „Proměnit ${st.targetMin} min za zameškané okénko“ a pak číslo otevři.`);
+      if (!confirm(`Nemáš volné okénko, ale v Bance minut navíc máš ${st.bankMin} min.\nChceš použít ${st.targetMin} min z banky a otevřít okénko ${dayNum}. 12.?`)) {
+        return;
+      }
+      if (!redeemAdventBank(true)) return;
+      st = getUserAdventState(currentUser.name);
     } else {
       alert(`Nemáš žádné neotevřené okénko k vybrání!\nSplň dnešní limit (${st.targetMin} min) nebo nasbírej dalších ${st.targetMin} min navíc na zameškané okénko.`);
+      return;
     }
-    return;
   }
 
   const reward = ADVENT_REWARDS[dayNum] || { coins: 5, label: "5 zlaťáků" };
