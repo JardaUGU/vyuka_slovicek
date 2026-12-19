@@ -291,7 +291,7 @@ function syncAllUsersAvatarFromCloud(usersArr) {
       u.avatarItems = merged;
     }
     const lastLocalTs = Number(localStorage.getItem(`av_ts_${uKey}`) || 0);
-    if (u.avatarEquipStr && (Date.now() - lastLocalTs > 10000)) {
+    if (u.avatarEquipStr && (Date.now() - lastLocalTs > 30000)) {
       localStorage.setItem(`av_equip_${uKey}`, u.avatarEquipStr);
     }
   });
@@ -427,6 +427,7 @@ async function syncDataQuietly() {
       if (typeof flushPendingCoins === "function") flushPendingCoins(currentUser.name);
       if (typeof flushPendingChestActions === "function") flushPendingChestActions(currentUser.name);
       if (typeof flushPendingRequests === "function") flushPendingRequests();
+      if (typeof flushPendingAvatarActions === "function") flushPendingAvatarActions(currentUser.name);
     }
 
     const res = await fetch(API_URL + '?t=' + Date.now() + '&clientDate=' + getTodayDateStr());
@@ -484,6 +485,7 @@ async function syncData() {
     if (typeof flushPendingCoins === "function") flushPendingCoins(currentUser.name);
     if (typeof flushPendingChestActions === "function") flushPendingChestActions(currentUser.name);
     if (typeof flushPendingRequests === "function") flushPendingRequests();
+    if (typeof flushPendingAvatarActions === "function") flushPendingAvatarActions(currentUser.name);
   }
 
   const statusEl = document.getElementById("footer-status");
