@@ -307,13 +307,14 @@ function attachTargetDragHandlers() {
   };
 
   const resetPuckToCenter = () => {
-    isFlying = false;
-    if (targetFlightAnimId) { cancelAnimationFrame(targetFlightAnimId); targetFlightAnimId = null; }
-    hideGuides();
-    puck.style.transition = "transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
-    puck.style.transform = "translate(-50%, -50%) scale(1)";
-    puck.style.zIndex = "20";
-  };
+  isFlying = false;
+  if (targetFlightAnimId) { cancelAnimationFrame(targetFlightAnimId); targetFlightAnimId = null; }
+  hideGuides();
+  puck.classList.remove("bullet");
+  puck.style.transition = "transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
+  puck.style.transform = "translate(-50%, -50%) scale(1)";
+  puck.style.zIndex = "20";
+};
 
   const clampPullToArena = (rawDx, rawDy, arenaRect) => {
     const cx = arenaRect.width / 2;
@@ -380,19 +381,20 @@ function attachTargetDragHandlers() {
     }
 
     if (laserLine) {
-      if (pullDist >= 18) {
-        const ux = -curDx / pullDist;
-        const uy = -curDy / pullDist;
-        const rayLen = Math.max(arenaRect.width, arenaRect.height);
-        laserLine.setAttribute("x1", px);
-        laserLine.setAttribute("y1", py);
-        laserLine.setAttribute("x2", px + ux * rayLen);
-        laserLine.setAttribute("y2", py + uy * rayLen);
-        laserLine.style.display = "block";
-      } else {
-        laserLine.style.display = "none";
-      }
-    }
+   if (pullDist >= 18) {
+     const pullRatio = Math.min(1, pullDist / clamped.maxRef);
+     const ux = -curDx / pullDist;
+     const uy = -curDy / pullDist;
+     const rayLen = 45 + pullRatio * 55;
+     laserLine.setAttribute("x1", px);
+     laserLine.setAttribute("y1", py);
+     laserLine.setAttribute("x2", px + ux * rayLen);
+     laserLine.setAttribute("y2", py + uy * rayLen);
+     laserLine.style.display = "block";
+   } else {
+     laserLine.style.display = "none";
+   }
+ }
   };
 
   puck.onpointerup = (e) => {
@@ -433,14 +435,15 @@ function attachTargetDragHandlers() {
       });
     }
 
-    let posX = curDx;
-    let posY = curDy;
-    let lastTs = performance.now();
-    const hitRadius = 24;
+   let posX = curDx;
+ let posY = curDy;
+ let lastTs = performance.now();
+ const hitRadius = 7;
 
-    isFlying = true;
-    puck.style.transition = "none";
-
+ isFlying = true;
+ puck.style.transition = "none";
+ puck.classList.add("bullet");
+ puck.style.transform = `translate(calc(-50% + ${posX}px), calc(-50% + ${posY}px))`;
     const stepFlight = (now) => {
       if (!isFlying || (typeof currentScreen !== "undefined" && currentScreen !== "PLAYING") || (typeof selectedGame !== "undefined" && selectedGame !== "TARGET")) {
         targetFlightAnimId = null;
@@ -487,7 +490,7 @@ function attachTargetDragHandlers() {
         }
       }
 
-      puck.style.transform = `translate(calc(-50% + ${posX}px), calc(-50% + ${posY}px)) scale(0.96)`;
+      puck.style.transform = `translate(calc(-50% + ${posX}px), calc(-50% + ${posY}px))`;
       targetFlightAnimId = requestAnimationFrame(stepFlight);
     };
 
