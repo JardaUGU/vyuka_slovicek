@@ -98,6 +98,43 @@ function cancelAvatarPreview() {
   avatarPreviewEquip = null;
 }
 
+function getPendingAvatarQueue(userName) {
+  if (!userName) return [];
+  try { return JSON.parse(localStorage.getItem(`pending_avatar_${userName.toLowerCase().trim()}`) || '[]') || []; } catch(e) { return []; }
+}
+
+function savePendingAvatarQueue(userName, arr) {
+  if (!userName) return;
+  const uKey = userName.toLowerCase().trim();
+  if (!arr || arr.length === 0) localStorage.removeItem(`pending_avatar_${uKey}`);
+  else localStorage.setItem(`pending_avatar_${uKey}`, JSON.stringify(arr));
+}
+
+function sendAvatarPost(paramsObj, userName) {
+  const fd = new URLSearchParams();
+  Object.keys(paramsObj).forEach(k => fd.append(k, String(paramsObj[k])));
+  const onFail = () => {
+    const q = getPendingAvatarQueue(userName);
+    q.push(paramsObj);
+    savePendingAvatarQueue(userName, q);
+  };
+  try {
+    if (typeof enqueueApiPost === "function") enqueueApiPost(fd, onFail);
+    else fetch(API_URL, { method: "POST", mode: "no-cors", body: fd, keepalive: true }).catch(onFail);
+  } catch (e) {
+    onFail();
+  }
+}
+
+function flushPendingAvatarActions(userName) {
+  const targetName = userName || (currentUser ? currentUser.name : "");
+  if (!targetName) return;
+  const q = getPendingAvatarQueue(targetName);
+  if (q.length === 0) return;
+  savePendingAvatarQueue(targetName, []);
+  q.forEach(item => sendAvatarPost(item, targetName));
+}
+
 function equipAvatarItem(slot, itemId) {
   if (!currentUser) return;
   avatarPreviewEquip = null;
@@ -111,13 +148,7 @@ function equipAvatarItem(slot, itemId) {
   const u = (appData.users || []).find(x => x.name.toLowerCase().trim() === uKey);
   if (u) u.avatarEquipStr = eqStr;
 
-  try {
-    const fd = new URLSearchParams();
-    fd.append("action", "equip_avatar");
-    fd.append("user", currentUser.name);
-    fd.append("equipStr", eqStr);
-    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd });
-  } catch(e) {}
+  sendAvatarPost({ action: "equip_avatar", user: currentUser.name, equipStr: eqStr }, currentUser.name);
   if (typeof renderScreen === "function") renderScreen();
 }
 
@@ -134,6 +165,7 @@ function buyAvatarItem(itemId) {
   if (u) u.coins = Math.max(0, Number(u.coins || 0) - item.cost);
   currentUser.coins = u ? u.coins : Math.max(0, coins - item.cost);
   localStorage.setItem(`coins_${uKey}`, String(currentUser.coins));
+  if (typeof markCoinsWrittenLocal === "function") markCoinsWrittenLocal(currentUser.name);
 
   const owned = getUserAvatarItems(currentUser.name);
   if (!owned.includes(item.id)) owned.push(item.id);
@@ -150,15 +182,7 @@ function buyAvatarItem(itemId) {
   localStorage.setItem("cur_user", JSON.stringify(currentUser));
 
   if (typeof sndFanfare === "function") sndFanfare();
-  try {
-    const fd = new URLSearchParams();
-    fd.append("action", "buy_avatar_item");
-    fd.append("user", currentUser.name);
-    fd.append("itemId", item.id);
-    fd.append("cost", item.cost);
-    fd.append("equipStr", eqStr);
-    fetch(API_URL, { method: "POST", mode: "no-cors", body: fd });
-  } catch(e) {}
+  sendAvatarPost({ action: "buy_avatar_item", user: currentUser.name, itemId: item.id, cost: item.cost, equipStr: eqStr }, currentUser.name);
   if (typeof renderScreen === "function") renderScreen();
 }
 
