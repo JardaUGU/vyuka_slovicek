@@ -18,6 +18,7 @@ let targetIsNewRecord = false;
 let targetSavedSet = [];
 let targetLastSplitDiff = 0;
 let targetFlightAnimId = null;
+let targetLastCoins = 0
 
 function stopTargetTimer() {
   if (targetTimerInt) { clearInterval(targetTimerInt); targetTimerInt = null; }
@@ -121,6 +122,7 @@ function initTargetSession(vItems, resetBest = false) {
   targetLastSlotIdx = -1;
   targetIsNewRecord = false;
   targetLastSplitDiff = 0;
+  targetLastCoins = 0;
 
  if (resetBest || (typeof isCampaignMinigame !== 'undefined' && isCampaignMinigame)) {
     targetBestTime = null;
@@ -244,30 +246,32 @@ function checkTargetHit(slotIdx) {
     }
 
     if (targetSolved >= targetTotal) {
-      stopTargetTimer();
-      targetLastFinalTime = parseFloat((((Date.now() - targetStartTime) / 1000) + targetPenaltySec).toFixed(1));
-      
-      // Pokud překonal již existující rekord, dostane +1 zlaťák!
-      if (!(typeof isCampaignMinigame !== 'undefined' && isCampaignMinigame)) {
-        if (targetPrevBestTime && targetLastFinalTime < targetPrevBestTime) {
-          targetIsNewRecord = true;
-          targetBestTime = targetLastFinalTime;
-          localStorage.setItem(getTargetRecordKey(), String(targetBestTime));
-          if (typeof currentUser !== "undefined" && currentUser && typeof addCoins === "function") {
-            addCoins(currentUser.name, 1);
-          }
-        } else if (!targetPrevBestTime) {
-          targetBestTime = targetLastFinalTime;
-          localStorage.setItem(getTargetRecordKey(), String(targetBestTime));
-        }
-      }
+   stopTargetTimer();
+   targetLastFinalTime = parseFloat((((Date.now() - targetStartTime) / 1000) + targetPenaltySec).toFixed(1));
 
-      sndFanfare();
-      if (typeof isCampaignMinigame === "undefined" || !isCampaignMinigame) {
-        addReward(2, "Střelba: " + selectedGroupKey);
-      }
-      targetCurrent = null;
-    } else {
+   if (!(typeof isCampaignMinigame !== 'undefined' && isCampaignMinigame)) {
+     let earned = (targetPenaltySec === 0) ? 2 : 1;
+     if (targetPrevBestTime && targetLastFinalTime < targetPrevBestTime) {
+       targetIsNewRecord = true;
+       targetBestTime = targetLastFinalTime;
+       localStorage.setItem(getTargetRecordKey(), String(targetBestTime));
+       earned += 1;
+     } else if (!targetPrevBestTime) {
+       targetBestTime = targetLastFinalTime;
+       localStorage.setItem(getTargetRecordKey(), String(targetBestTime));
+     }
+     targetLastCoins = earned;
+     if (typeof currentUser !== "undefined" && currentUser && typeof addCoins === "function") {
+       addCoins(currentUser.name, earned);
+     }
+   }
+
+   sndFanfare();
+   if (typeof isCampaignMinigame === "undefined" || !isCampaignMinigame) {
+     addReward(2, "Střelba: " + selectedGroupKey);
+   }
+   targetCurrent = null;
+ } else {
       pickNextTargetCenter();
     }
     renderActiveGame();
