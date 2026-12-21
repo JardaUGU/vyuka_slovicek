@@ -296,6 +296,17 @@ footer { height: 32px; background-color: var(--col-card); border-top: 1px solid 
 .target-node.wrong { background: var(--col-red) !important; border-color: #fff !important; color: #fff !important; animation: shakeTile 0.35s both; }
 .target-puck { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 124px; height: 124px; border-radius: 50%; background: var(--col-card-alt); border: 4px solid var(--col-yellow); color: var(--col-yellow); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; text-align: center; font-size: 17px; font-weight: bold; cursor: grab; box-shadow: 0 6px 20px rgba(0,0,0,0.5), 0 0 15px rgba(250, 204, 21, 0.25); z-index: 20; touch-action: none; }
 .target-puck:active { cursor: grabbing; }
+.target-puck.bullet {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-width: 2px;
+  background: var(--col-yellow);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.95);
+}
+.target-puck.bullet > div {
+  display: none;
+}
 .target-node.hebrew-target { font-family: 'Tinos', serif; direction: rtl; font-size: 22px !important; line-height: 1.2; padding: 6px 10px; }
 
 .pace-meter-track { position: relative; width: 100%; height: 6px; background: rgba(0,0,0,0.35); border-radius: 3px; margin-top: 3px; overflow: hidden; }

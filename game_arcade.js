@@ -3,7 +3,7 @@
 // ==========================================
 let arcadeMode = "";
 let arcadeCurrentOptions = [];
-let arcadeDeck = [], arcadeCurrent = null, arcadeLives = 3, arcadeScore = 0, arcadeLevel = 1, arcadeY = 0, arcadeX = 50, arcadeSpeed = 0.8, arcadeAnimId = null, arcadeState = "PLAYING";
+let arcadeDeck = [], arcadeCurrent = null, arcadeLives = 3, arcadeCoinsEarned = 0, arcadeScore = 0, arcadeLevel = 1, arcadeY = 0, arcadeX = 50, arcadeSpeed = 0.8, arcadeAnimId = null, arcadeState = "PLAYING";
 let lastArcadeCorrectIdx = -1, arcadeSameSlotCount = 0;
 let lastArcadeAnsKey = "", arcadeSameAnsCount = 0;
 
@@ -53,6 +53,7 @@ function startArcadeGame(overrideMode) {
   isCampaignMinigame = false;
   lastArcadeCorrectIdx = -1; arcadeSameSlotCount = 0;
   lastArcadeAnsKey = ""; arcadeSameAnsCount = 0;
+  rcadeCoinsEarned = 0;
 
   let mode = overrideMode;
   if (!mode) mode = getQuickChoiceMode();
@@ -71,6 +72,7 @@ function startCampaignArcade(mode) {
   stopArcadeLoop();
   lastArcadeCorrectIdx = -1; arcadeSameSlotCount = 0;
   lastArcadeAnsKey = ""; arcadeSameAnsCount = 0;
+  rcadeCoinsEarned = 0;
 
   arcadeMode = mode;
   arcadeDeck = getFilteredArcadeDeck(mode, true);
@@ -190,7 +192,13 @@ function clickArcadeChoice(choice) {
 
   if (isCorrect) {
     arcadeState = "HIT"; stopArcadeLoop(); sndOk(); arcadeScore++;
-    if (!isCampaignMinigame) addReward(1, "Padající slova");
+    if (!isCampaignMinigame) {
+   addReward(1, "Padající slova");
+   if (arcadeScore % 5 === 0 && typeof currentUser !== "undefined" && currentUser && typeof addCoins === "function") {
+     arcadeCoinsEarned++;
+     addCoins(currentUser.name, 1);
+   }
+ }
     if (arcadeScore % 7 === 0) { arcadeLevel++; arcadeSpeed += 0.35; sndFanfare(); }
     const el = document.getElementById("arcade-falling-elem");
     if (el) el.classList.add("hit");

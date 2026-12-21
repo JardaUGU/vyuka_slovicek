@@ -9,6 +9,7 @@ let pexesoMatched = [];
 let pexesoLocked = false;
 let pexesoAttempts = 0;
 let pexesoTimeoutId = null; // NOVÉ: Proměnná pro uchování časovače
+let pexesoLastCoins = 0;
 
 // NOVÁ FUNKCE: Spolehlivě zastaví odpočet přetáčení karet
 function stopPexesoTimeout() {
@@ -60,6 +61,7 @@ function startCampaignPexeso() {
 
 function initPexesoBoard(words) {
   pexesoCards = [];
+  pexesoLastCoins = 0;
   words.forEach((w, idx) => {
     pexesoCards.push({ wordIdx: idx, text: w.question, isForeign: true });
     pexesoCards.push({ wordIdx: idx, text: cleanCzechTranslation(w.answer), isForeign: false });
@@ -86,9 +88,16 @@ function clickPexesoCard(idx) {
       pexesoMatched.push(c1.wordIdx); 
       pexesoFlipped = [];
       if (pexesoMatched.length === (pexesoCards.length / 2)) {
-        sndFanfare(); 
-        if (!isCampaignMinigame) addReward(2, selectedGroupKey);
-      }
+     sndFanfare();
+     if (!isCampaignMinigame) {
+       addReward(2, selectedGroupKey);
+       const pairs = pexesoCards.length / 2;
+       pexesoLastCoins = pairs >= 6 ? (pexesoAttempts <= pairs * 2 ? 3 : 2) : (pexesoAttempts <= pairs * 2 ? 2 : 1);
+       if (typeof currentUser !== "undefined" && currentUser && typeof addCoins === "function") {
+         addCoins(currentUser.name, pexesoLastCoins);
+       }
+     }
+   }
       renderActiveGame();
      } else {
       sndErr(); 

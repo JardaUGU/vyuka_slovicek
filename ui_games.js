@@ -208,13 +208,14 @@ function _renderGameArcade(main) {
       `;
     } else {
       main.innerHTML = `
-        <div style="text-align:center;padding:35px;">
-          <h2 style="color:var(--col-red);font-size:32px;font-weight:bold;">GAME OVER! 💔</h2>
-          <p style="font-size:20px;color:inherit;margin:10px 0;">Sestřeleno: <b>${arcadeScore} slov</b> (LVL ${arcadeLevel})</p>
-          <div class="action-btn green" onclick="if(typeof startArcadeGame==='function') startArcadeGame()">HRÁT ZNOVU ➔</div>
-          <div class="action-btn" onclick="if(typeof setScreen==='function') setScreen('SELECT_GAME')">ZPĚT</div>
-        </div>
-      `;
+     <div style="text-align:center;padding:35px;">
+       <h2 style="color:var(--col-red);font-size:32px;font-weight:bold;">GAME OVER! 💔</h2>
+       <p style="font-size:20px;color:inherit;margin:10px 0;">Sestřeleno: <b>${arcadeScore} slov</b> (LVL ${arcadeLevel})</p>
+       ${(typeof arcadeCoinsEarned !== 'undefined' && arcadeCoinsEarned > 0) ? `<p style="font-size:18px;color:var(--col-yellow);font-weight:bold;margin-bottom:12px;">Získáno: +${arcadeCoinsEarned} ${coinSvg}</p>` : ''}
+       <div class="action-btn green" onclick="if(typeof startArcadeGame==='function') startArcadeGame()">HRÁT ZNOVU ➔</div>
+       <div class="action-btn" onclick="if(typeof setScreen==='function') setScreen('SELECT_GAME')">ZPĚT</div>
+     </div>
+   `;
     }
     return;
   }
@@ -253,6 +254,7 @@ function _renderGameArcade(main) {
 function _renderGamePexeso(main) {
   const totalPairs = Math.min(typeof pexesoPairCount !== 'undefined' ? pexesoPairCount : 4, (typeof pexesoCards !== 'undefined' ? pexesoCards.length : 0) / 2);
   const isDone = (typeof pexesoMatched !== 'undefined' ? pexesoMatched.length : 0) === totalPairs;
+  const coinSvg = typeof coinIcon === 'function' ? coinIcon(17) : '🪙';
 
   main.innerHTML = `
     <div class="bargraph-container">
@@ -276,12 +278,13 @@ function _renderGamePexeso(main) {
         <div class="action-btn green" onclick="if(typeof finishCampaign==='function') finishCampaign(${campaignMinigameCoins + ((typeof pexesoAttempts !== 'undefined' ? pexesoAttempts : 0) <= 14 ? 3 : ((typeof pexesoAttempts !== 'undefined' ? pexesoAttempts : 0) <= 19 ? 2 : 1))})">DOKONČIT A ZPĚT</div>
       </div>
     ` : `
-      <div style="text-align:center;padding:30px;">
-        <h2 style="color:var(--col-green);">HOTOVO ZA ${typeof pexesoAttempts !== 'undefined' ? pexesoAttempts : 0} POKUSŮ! 🎉</h2>
-        <div class="action-btn green" onclick="if(typeof startPexesoGame==='function') startPexesoGame(typeof pexesoPairCount!=='undefined'?pexesoPairCount:4)">HRÁT ZNOVU</div>
-        <div class="action-btn" onclick="if(typeof setScreen==='function') setScreen('SELECT_PEXESO_SIZE')">ZMĚNIT VELIKOST</div>
-      </div>
-    `)}
+   <div style="text-align:center;padding:30px;">
+     <h2 style="color:var(--col-green);">HOTOVO ZA ${typeof pexesoAttempts !== 'undefined' ? pexesoAttempts : 0} POKUSŮ! 🎉</h2>
+     ${(typeof pexesoLastCoins !== 'undefined' && pexesoLastCoins > 0) ? `<p style="font-size:20px;color:var(--col-yellow);font-weight:bold;margin:10px 0;">Získáno: +${pexesoLastCoins} ${coinSvg}</p>` : ''}
+     <div class="action-btn green" onclick="if(typeof startPexesoGame==='function') startPexesoGame(typeof pexesoPairCount!=='undefined'?pexesoPairCount:4)">HRÁT ZNOVU</div>
+     <div class="action-btn" onclick="if(typeof setScreen==='function') setScreen('SELECT_PEXESO_SIZE')">ZMĚNIT VELIKOST</div>
+   </div>
+ `)}
   `;
 }
 
@@ -926,7 +929,9 @@ function _renderGameTarget(main) {
 
     main.innerHTML = `
       <div style="text-align:center;padding:25px;">
-        <h2 style="color:var(--col-green);font-size:28px;margin-bottom:10px;">${targetIsNewRecord ? `🏆 NOVÝ REKORD SADY! (+1 ${coinSvg})` : 'VŠE SESTŘELENO! 🎯'}</h2>
+        <div style="text-align:center;padding:25px;">
+     <h2 style="color:var(--col-green);font-size:28px;margin-bottom:10px;">${targetIsNewRecord ? `🏆 NOVÝ REKORD SADY!` : 'VŠE SESTŘELENO! 🎯'}</h2>
+     ${(typeof targetLastCoins !== 'undefined' && targetLastCoins > 0) ? `<p style="font-size:20px;color:var(--col-yellow);font-weight:bold;margin-bottom:10px;">Získáno: +${targetLastCoins} ${coinSvg}</p>` : ''}
         <p style="font-size:20px;color:inherit;margin-bottom:6px;">Tvůj výsledný čas: <b style="color:var(--col-yellow);">${targetLastFinalTime} s</b></p>
         <p style="font-size:16px;color:var(--col-active-tab);margin-bottom:8px;">🏆 Rekord této sady slov: <b>${targetBestTime} s</b></p>
         ${targetPrevBestTime ? `
